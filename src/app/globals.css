@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Hệ thống màu (PLAN 7.5) — Sáng / Tối theo hệ thống */
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --income: #059669;
+  --expense: #e11d48;
+  --brand: #4f46e5;
+  --warning: #d97706;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --income: #34d399;
+    --expense: #fb7185;
+    --brand: #818cf8;
+    --warning: #fbbf24;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-brand: var(--brand);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Vùng an toàn cho tai thỏ / Dynamic Island / thanh điều hướng */
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Số tiền luôn thẳng cột */
+@utility money { font-variant-numeric: tabular-nums; }
+
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-sans); font-size: 16px; }
+/* Ô nhập ≥ 16px để iPhone không tự phóng to */
+input, select, textarea { font-size: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -52,6 +52,9 @@ Lọ: **Thiết yếu** (NEC) · **Tự do tài chính** (FFA) · **Tiết kiệ
 | 9 | Thu khác | |
 
 ## C. Danh mục hệ thống (ẩn, không xóa)
+
+> Cập nhật Phase 1 (D-31): "Số dư đầu kỳ"/"Chênh lệch đối soát" chuyển thành lý do của giao dịch ADJUSTMENT; "Lãi/lỗ đầu tư" tách thành "Lãi đầu tư (bán tài sản)" và "Lỗ đầu tư".
+
 | Danh mục | Loại | Dùng cho |
 |---|---|---|
 | Lãi/lỗ đầu tư | INCOME/EXPENSE, `is_investment` | Bán vàng/CK chênh giá vốn (không tính Thu nhập tháng) |

@@ -52,12 +52,41 @@
 
 | ID | Nội dung | Nhãn |
 |---|---|---|
-| D-50 | Áp dụng mô hình 2 lớp như PLAN 5.5. Công thức chế độ Gia đình: **Thu nhập GĐ** = INCOME vào Account Chung + Đóng góp (TRANSFER Riêng→Chung) + EXPENSE `is_family_expense` trả từ Riêng − Rút quỹ (TRANSFER Chung→Riêng, hiển thị dòng riêng). **Chi tiêu GĐ** = EXPENSE từ Account Chung + EXPENSE `is_family_expense` từ Riêng − REFUND tương ứng. Kiểm chứng tay với kịch bản mục 9: Thu 28tr, Chi 9tr, Quỹ chung +19tr ✓. | **[Cần Anh Toàn xác nhận]** |
+| D-50 | Áp dụng mô hình 2 lớp như PLAN 5.5. Công thức chế độ Gia đình: **Thu nhập GĐ** = INCOME vào Account Chung + Đóng góp (TRANSFER Riêng→Chung) + EXPENSE `is_family_expense` trả từ Riêng − Rút quỹ (TRANSFER Chung→Riêng, hiển thị dòng riêng). **Chi tiêu GĐ** = EXPENSE từ Account Chung + EXPENSE `is_family_expense` từ Riêng − REFUND tương ứng. Kiểm chứng tay với kịch bản mục 9: Thu 28tr, Chi 9tr, Quỹ chung +19tr ✓. | [Quyết định] — Anh Toàn xác nhận 09/12 (Q1) |
 
 ## F. Giả định nghiệp vụ còn mở (chờ Anh Toàn duyệt — xem `07_QUESTIONS.md`)
 
 | ID | Nội dung | Nhãn |
 |---|---|---|
-| D-60 | Lọ FFA (Tự do tài chính) và LTSS (Tiết kiệm dài hạn) ít khi có "chi tiêu". Đề xuất tính "đã dùng" của 2 Lọ này = tiền **chuyển** vào Account đầu tư (FFA) / sổ tiết kiệm + nạp mục tiêu (LTSS) trong kỳ, cộng chi tiêu danh mục gắn Lọ đó. PLAN chưa quy định. | [Cần Anh Toàn xác nhận] |
+| D-60 | Lọ FFA (Tự do tài chính) và LTSS (Tiết kiệm dài hạn) ít khi có "chi tiêu". Đề xuất tính "đã dùng" của 2 Lọ này = tiền **chuyển** vào Account đầu tư (FFA) / sổ tiết kiệm + nạp mục tiêu (LTSS) trong kỳ, cộng chi tiêu danh mục gắn Lọ đó. PLAN chưa quy định. | [Quyết định] — Anh Toàn đồng ý 09/12 (Q4) |
 | D-61 | REFUND bắt buộc chọn danh mục gốc (mặc định = danh mục của giao dịch được hoàn nếu chọn được) → trừ vào Lọ của danh mục đó. | [Giả định] |
-| D-62 | Các ngưỡng PLAN đánh `[Giả định]` (tốc độ chi 1,15/1,30; trạng thái mục tiêu 95%; trọng số sức khỏe 40/35/25; giờ yên lặng 22:00–07:00; công thức "Hôm nay có thể chi") giữ nguyên làm mặc định, cho chỉnh trong Cài đặt. | [Cần Anh Toàn xác nhận] |
+| D-62 | Các ngưỡng PLAN đánh `[Giả định]` (tốc độ chi 1,15/1,30; trạng thái mục tiêu 95%; trọng số sức khỏe 40/35/25; giờ yên lặng 22:00–07:00; công thức "Hôm nay có thể chi") giữ nguyên làm mặc định, cho chỉnh trong Cài đặt. | [Quyết định] — Anh Toàn đồng ý 09/12 (Q7) |
+
+## G. Câu trả lời Phase 0 (Anh Toàn duyệt "đồng ý với đề xuất" — 09/12/2026)
+
+| ID | Nội dung | Nhãn |
+|---|---|---|
+| D-70 | Q2: Tên app trên màn hình chính **"Ví Nhà Mình"** (11 ký tự). Tên mã nguồn/repo vẫn là `familywealth`. | [Quyết định] |
+| D-71 | Q3: Icon = ngôi nhà trắng + đồng xu vàng trên nền tím chàm `#4F46E5`. Bản tạm sinh bằng `scripts/make-icons.py`; có thể thay bằng icon thiết kế sau. | [Quyết định] |
+| D-72 | Q5: Phương thức trả nợ vay: `EQUAL_PRINCIPAL` (gốc đều, lãi trên dư nợ giảm dần), `ANNUITY` (trả đều hằng tháng), `OTHER` (nhập tay lịch). | [Quyết định] |
+| D-73 | Q6: Danh mục mặc định theo `04_DEFAULT_CATEGORIES.md`. | [Quyết định] |
+| D-74 | Q8: Ngày bắt đầu kỳ ngân sách mặc định = 1 (đổi được trong Cài đặt). | [Quyết định] |
+| D-75 | Q9: Chưa có thông tin phiên bản iOS của vợ Anh — kiểm tra ở Phase 2 khi cài thử. | [Cần Anh Toàn xác nhận] |
+| D-76 | Q10: Anh Toàn là ADMIN; vợ là MEMBER. | [Quyết định] |
+
+## H. Phase 1 (09/12/2026)
+
+| ID | Nội dung | Nhãn |
+|---|---|---|
+| D-80 | Phiên bản đã cài: Next.js **16.5.1**, React 19.3.1, TypeScript 5, Tailwind CSS 4.3.3, `@supabase/ssr` 0.12.7, `@supabase/supabase-js` 2.120.0, zod 4.6.7, date-fns 4.4 + `@date-fns/tz` 1.5, lucide-react 1.89, Serwist (`serwist`, `@serwist/turbopack`) 9.6.0, Vitest 5.1.2, pg 8.23, Supabase CLI 3.5.0 (qua `npx`). Node ≥ 22. | [Quyết định] |
+| D-81 | Next.js sẽ phát hành bản vá bảo mật ngày 15/12/2026 → nâng `next` lên bản vá mới nhất ở đầu Phase 2. | [Quyết định] |
+| D-15 | Test RLS chạy trên **Postgres tạm** (local hoặc GitHub Actions) với file giả lập `tests/db/supabase-stub.sql` (schema `auth`, `auth.uid()`, role `anon/authenticated`, quyền mặc định như Supabase). Không bao giờ chạy test xóa/tạo DB trên Supabase cloud (helper chặn host khác localhost). Test Realtime (RLS-07) cần Supabase thật → làm ở Phase 4b. | [Quyết định] |
+| D-16 | Tắt `cacheComponents` của Next 16: app dữ liệu riêng từng người (cookie) và route service worker của Serwist cần route segment config không tương thích. | [Quyết định] |
+| D-17 | Service worker: Serwist bản Turbopack (route `/serwist/sw.js`), `skipWaiting: false` + banner "Có bản cập nhật — Tải lại" gửi `SKIP_WAITING`. Tắt SW khi `npm run dev`. | [Quyết định] |
+| D-18 | Next 16 đổi `middleware.ts` → `src/proxy.ts`: chỉ làm mới phiên Supabase (cookie); kiểm tra quyền thật nằm ở RLS. | [Quyết định] |
+| D-19 | Biến môi trường dùng **Publishable key** (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, dạng `sb_publishable_...`; anon key cũ vẫn dùng được). Code từ chối nếu dán nhầm `sb_secret_`. | [Quyết định] |
+| D-31 | "Số dư đầu kỳ" và "Chênh lệch đối soát" KHÔNG là danh mục mà là `adjustment_reason` (OPENING / RECONCILE) của giao dịch ADJUSTMENT. "Lãi/lỗ đầu tư" tách thành 2 danh mục hệ thống: "Lãi đầu tư (bán tài sản)" (thu) và "Lỗ đầu tư" (chi, không thuộc Lọ). Seed thực tế: 33 danh mục chi + 10 danh mục thu. | [Quyết định] |
+| D-32 | Mỗi người dùng chỉ thuộc **1 gia đình** tại một thời điểm (tạo mới hoặc tham gia đều bị chặn nếu đang ở gia đình khác). | [Giả định] |
+| D-33 | Client không được cấp quyền đọc cột `from_account_id`/`to_account_id` trên bảng `transactions` gốc (column privilege) — chỉ đọc qua `v_transactions`. Hàm `account_ledger_balance` trả `null` nếu người gọi không thấy Account. | [Quyết định] |
+| D-34 | Ghi giao dịch trực tiếp vào bảng (có RLS) ở Phase 1–3; Phase 4b chuyển sang RPC `security definer` để ghi giao dịch + dòng tách trong 1 lần gọi. | [Giả định] |
+| D-35 | CI GitHub Actions (`.github/workflows/ci.yml`): typecheck → lint → unit + coverage → test RLS (Postgres 16) → build, chạy mỗi lần push/PR. | [Quyết định] |
