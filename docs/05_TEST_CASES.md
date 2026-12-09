@@ -1,0 +1,134 @@
+# 05 — Danh sách test case nghiệp vụ
+
+Phase thực hiện: **P1** (RLS) · **P3** (logic lõi, Vitest) · **P4b/P5** (tích hợp) · **P6** (E2E Playwright). Danh sách này chỉ được **thêm**, không bớt. Số liệu kỳ vọng nào em tự tính đều đã ghi `[Em tự tính]`.
+
+## 1. Sáu loại giao dịch (PLAN 5.3) — P3
+| ID | Đầu vào | Kỳ vọng |
+|---|---|---|
+| TX-01 | INCOME 30tr vào VCB | VCB +30tr; Thu nhập +30tr; TSR +30tr |
+| TX-02 | EXPENSE 250k từ Ví tiền mặt | Ví −250k; Chi +250k; TSR −250k |
+| TX-03 | EXPENSE 5tr từ Thẻ tín dụng | Dư nợ thẻ +5tr; Chi +5tr; TSR −5tr |
+| TX-04 | TRANSFER 5tr VCB → Thẻ | VCB −5tr; dư nợ thẻ −5tr; Thu/Chi không đổi; TSR không đổi |
+| TX-05 | REIMBURSEMENT 1tr Ví → Phải thu "anh Nam" | Ví −1tr; Phải thu +1tr; Thu/Chi không đổi; TSR không đổi |
+| TX-06 | TRANSFER 1tr Phải thu → Ví (anh Nam trả) | Phải thu về 0 |
+| TX-07 | "Xóa nợ" Phải thu 1tr | EXPENSE 1tr danh mục "Chi hộ không thu hồi"; TSR −1tr |
+| TX-08 | REFUND 200k vào VCB, danh mục gốc Mua sắm | VCB +200k; Chi −200k; Lọ Hưởng thụ đã dùng −200k; TSR +200k |
+| TX-09 | ADJUSTMENT +500k (đối soát) | Số dư +500k; không vào Thu/Chi; có trong báo cáo đối soát |
+| TX-10 | Chi tiêu tháng âm (REFUND > EXPENSE trong tháng) | Cho phép hiển thị âm, không lỗi |
+| TX-11 | Trả góp kỳ: gốc 10tr + lãi 1,2tr | TRANSFER 10tr Ví → LOAN; EXPENSE 1,2tr "Lãi vay" |
+| TX-12 | Sổ tiết kiệm đáo hạn: gốc 100tr, lãi 5tr, không tái tục | INCOME 5tr "Lãi tiết kiệm"; TRANSFER 100tr Sổ → Ví |
+| TX-13 | Tái tục cộng lãi | Sổ cũ tất toán, sổ mới gốc 105tr, kỳ mới |
+| TX-14 | Mua 1 chỉ vàng 8tr | TRANSFER 8tr Ví → GOLD, `quantity_delta` +1 chỉ; TSR không đổi (trước định giá) |
+| TX-15 | Bán 1 chỉ giá vốn 8tr, giá bán 8,5tr | TRANSFER 8tr GOLD → Ví + INCOME 500k "Lãi/lỗ đầu tư" `is_investment`; Thu nhập tháng **không** +500k |
+| TX-16 | Định giá vàng tăng từ 8tr → 8,6tr/chỉ | TSR +600k; **không** sinh giao dịch |
+| TX-17 | Tách hóa đơn 1tr: Đi chợ 700k + Đồ dùng con 300k | Σ dòng = 1tr; lệch 1 đồng → từ chối |
+| TX-18 | Gửi lại cùng `client_id` 2 lần | Chỉ 1 bản ghi |
+| TX-19 | Xóa giao dịch | `deleted_at` có giá trị, số dư hoàn lại; khôi phục được; có `audit_log` |
+| TX-20 | Quy đổi vàng: 1 lượng nhập giá 85tr/lượng, tài sản đơn vị chỉ | Giá = 8,5tr/chỉ; 1 chỉ = 3,75 g |
+
+## 2. Quick Add (PLAN 6.2 — giữ nguyên 14 dòng bắt buộc + bổ sung) — P3
+| ID | Gõ vào | Số tiền | Loại | Ghi chú |
+|---|---|---|---|---|
+| QA-01 | đi chợ 250k | 250.000 | EXPENSE | Đi chợ |
+| QA-02 | điện nước 1tr25 | 1.250.000 | EXPENSE | |
+| QA-03 | học phí 1tr05 | 1.050.000 | EXPENSE | |
+| QA-04 | 1.5tr / 1,5 triệu | 1.500.000 | — | |
+| QA-05 | 1.250.000 | 1.250.000 | — | |
+| QA-06 | sửa xe 2 củ | 2.000.000 | EXPENSE | |
+| QA-07 | cafe 1 xị / 3 lít | 100.000 / 300.000 | EXPENSE | |
+| QA-08 | lương tháng 12 25tr | 25.000.000 | INCOME | "12" không bị hiểu là số tiền |
+| QA-09 | chuyen vcb sang momo 2tr | 2.000.000 | TRANSFER | không dấu; VCB → MoMo |
+| QA-10 | trả thẻ tín dụng 5tr | 5.000.000 | TRANSFER | |
+| QA-11 | hoàn tiền shopee 120k | 120.000 | REFUND | |
+| QA-12 | ứng hộ anh Nam 500k | 500.000 | REIMBURSEMENT | Phải thu "anh Nam" |
+| QA-13 | hôm qua ăn phở 50k | 50.000 | EXPENSE | ngày = hôm qua (giờ VN) |
+| QA-14 | đổ xăng 80 | 80.000? | EXPENSE | hỏi xác nhận |
+| QA-15 `[bổ sung]` | an pho 50k | 50.000 | EXPENSE | không dấu → Ăn ngoài |
+| QA-16 `[bổ sung]` | 2 tỷ | 2.000.000.000 | — | |
+| QA-17 `[bổ sung]` | 1tr5 | 1.500.000 | — | "1tr5" = 1,5 triệu |
+| QA-18 `[bổ sung]` | ngày 5/12 đóng học 3tr | 3.000.000 | EXPENSE | ngày 05/12 năm hiện tại |
+| QA-19 `[bổ sung]` | câu không có số tiền "đi chợ" | — | — | mở form, điền sẵn danh mục |
+| QA-20 `[bổ sung]` | gõ lần 2 "đi chợ 300k" sau khi lần 1 đổi ví sang MoMo | | | gợi ý ví MoMo (ghi nhớ thói quen) |
+
+## 3. Kịch bản kế toán vàng (PLAN 9) — P3
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| GOLD-01 | Lương 30tr; quẹt thẻ đi chợ 5tr; trả thẻ 5tr; nạp mục tiêu 2tr (cách a – TK riêng); chi hộ 1tr; hoàn tiền 200k; mua 1 chỉ vàng 8tr | Thu nhập 30.000.000 · Chi 4.800.000 · Tỷ lệ TK 84% · TSR +25.200.000 · Phải thu +1.000.000 · Dư nợ thẻ 0 `[Em tự tính lại: khớp]` |
+| GOLD-02 | Như GOLD-01 nhưng nạp mục tiêu cách b (dành riêng) | Kết quả như GOLD-01; số dư VCB không giảm 2tr, Khả dụng giảm 2tr |
+
+## 4. Mô hình 2 lớp (PLAN 5.5) — P3 + P4b
+| ID | Kịch bản | Kỳ vọng (chế độ Gia đình) |
+|---|---|---|
+| L2-01 | Chồng lương 25tr TK Riêng, nộp quỹ chung 15tr; vợ lương 12tr TK Chung; vợ trả điện 1tr thẻ Riêng gắn "Cả nhà"; Quỹ chung chi đi chợ 8tr | Thu nhập GĐ 28.000.000 · Chi GĐ 9.000.000 · Quỹ chung +19.000.000 `[Em tự tính lại: khớp]` |
+| L2-02 | Như trên, chồng xem chế độ "Của tôi" | Thu 25tr; khoản 15tr là TRANSFER; không thấy TK riêng của vợ |
+| L2-03 | Rút quỹ chung 3tr về TK Riêng | Thu nhập GĐ ròng −3tr, hiển thị dòng "Rút quỹ chung" riêng, Chi không đổi |
+| L2-04 | Báo cáo đóng góp theo thành viên | Chồng 15tr · Vợ 1tr (khoản điện) — chỉ liệt kê, không xếp hạng |
+
+## 5. Làm tròn & Lọ — P3
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| RND-01 | 10.000.003 ₫ chia 55/10/10/10/10/5 | Tổng 6 Lọ = 10.000.003 ₫ |
+| RND-02 | 1 ₫ chia 6 Lọ | Tổng = 1 ₫, đúng 1 Lọ nhận 1 ₫ |
+| RND-03 | Cấu hình Lọ tổng 99% | Từ chối lưu |
+| JAR-01 | Kỳ đầu, chưa có lương, thu nhập kế hoạch nhập tay 30tr | Ngân sách Thiết yếu = 16,5tr (không phải 0) |
+| JAR-02 | Thu thực nhận 35tr > kế hoạch 30tr | Ngân sách tính trên 35tr |
+| JAR-03 | Ngưỡng màu 74,9% / 75% / 95% / 95,1% | Xanh / Vàng / Vàng / Đỏ |
+| JAR-04 | Tốc độ chi ngày 4 của kỳ | Không hiển thị |
+| JAR-05 | Tốc độ chi 1,15 / 1,16 / 1,30 / 1,31 | bình thường / vàng / vàng / đỏ |
+| JAR-06 | Chi gắn Sự kiện Tết 5tr | Không tính vào % Lọ và tốc độ chi; vẫn giảm TSR |
+
+## 6. Kỳ ngân sách, mục tiêu, earmark — P3
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| PER-01 | Ngày bắt đầu kỳ = 10; giao dịch 09/12 và 10/12 | 09/12 thuộc kỳ 10/11–09/12; 10/12 thuộc kỳ mới; báo cáo tháng 12 gồm cả hai |
+| PER-02 | Ngày bắt đầu kỳ = 28, tháng 2 | Kỳ 28/01–27/02 hợp lệ |
+| EAR-01 | VCB 50tr, dành 10tr "Quỹ Tết" | Số dư 50tr · Khả dụng 40tr · TSR không đổi |
+| EAR-02 | Dành riêng vượt số dư | Từ chối |
+| GOAL-01 | Mục tiêu 100tr, đã có 40tr, còn 7 tháng | Cần góp/tháng = 8.572.000 (60tr ÷ 7 = 8.571.428,6 → làm tròn lên 1.000) `[Em tự tính]` |
+| GOAL-02 | Quá hạn, chưa đủ | Trạng thái "Quá hạn" |
+| GOAL-03 | Đã góp 95% / 94,9% mức lẽ ra phải đạt | Đúng tiến độ / Chậm tiến độ |
+
+## 7. Lịch trả nợ — P3
+| ID | Kịch bản | Kỳ vọng `[Em tự tính]` |
+|---|---|---|
+| LOAN-01 | Vay 120tr, 12 tháng, 12%/năm, **gốc đều** | Gốc 10.000.000/kỳ; lãi kỳ 1 = 1.200.000; lãi kỳ 12 = 100.000 |
+| LOAN-02 | Vay 120tr, 12 tháng, 12%/năm, **trả đều (niên kim)** | Tổng trả mỗi kỳ ≈ 10.661.855; Σ gốc 12 kỳ = 120.000.000 đúng đến đồng (kỳ cuối bù lệch) |
+
+> Lưu ý: PLAN ghi "dư nợ giảm dần / gốc đều / khác". Ở VN "dư nợ giảm dần" thường chính là gốc đều + lãi trên dư nợ còn lại → **trùng** với "gốc đều". Em đề xuất 2 phương thức: **Gốc đều (lãi trên dư nợ giảm dần)** và **Trả đều hằng tháng (niên kim)** — chờ Anh xác nhận.
+
+## 8. Sức khỏe tài chính (ngưỡng biên) — P3
+| ID | Đầu vào | Điểm kỳ vọng |
+|---|---|---|
+| HS-01 | Runway 6 tháng / 3 tháng / 0 | 40 / 20 / 0 |
+| HS-02 | Tỷ lệ TK 20% / 10% / −5% | 35 / 17,5 / 0 |
+| HS-03 | DTI 20% / 35% / 50% / 60% | 25 / 12,5 / 0 / 0; cảnh báo đỏ chỉ khi DTI > 35% (35,0% chưa đỏ, 35,1% đỏ) |
+| HS-04 | Tổng 80 / 79,9 / 60 / 40 / 39,9 | Khỏe mạnh / Ổn định / Ổn định / Cần cải thiện / Báo động |
+| HS-05 | Dữ liệu 2 tháng | Có dòng "Chưa đủ dữ liệu, kết quả chỉ để tham khảo" |
+| HS-06 | Thu nhập tháng = 0 | Không chia cho 0; hiển thị "Chưa có thu nhập tháng này" |
+
+## 9. Chốt sổ, snapshot — P5
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| CLS-01 | Sửa giao dịch thuộc tháng đã chốt | Cảnh báo; audit `in_closed_month = true`; snapshot → "Cần chụp lại" |
+| CLS-02 | MEMBER mở lại sổ | Từ chối |
+| CLS-03 | Cron cuối ngày 31/12 giờ VN (17:00 UTC) | Snapshot "Tạm tính", tách Chung/Riêng, ghi ngày giá |
+
+## 10. Offline & đồng bộ — P5
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| OFF-01 | Mất mạng, thêm 3 giao dịch, có mạng lại | Đúng 3 bản ghi, không trùng |
+| OFF-02 | Đồng bộ bị ngắt giữa chừng rồi gửi lại cả 3 | Vẫn 3 bản ghi |
+| OFF-03 | Offline bấm Sửa/Xóa/Đối soát/Chốt sổ | Nút mờ + giải thích |
+
+## 11. Riêng tư, xuất dữ liệu — P5
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| PRV-01 | Bật con mắt | Mọi số (kể cả nhãn biểu đồ) thành `•••••• ₫` |
+| XLS-01 | Xuất Excel chế độ Gia đình | 7 sheet đúng tên; dòng tổng là công thức `SUM`; không có dữ liệu Riêng của người khác |
+| BAK-01 | Backup rồi Restore | Xem trước số bản ghi; phải gõ "KHÔI PHỤC"; MEMBER không ghi đè dữ liệu Chung |
+| PIN-01 | Đặt PIN | PIN chỉ lưu dạng băm trên máy, không có request gửi PIN lên server |
+
+## 12. RLS — xem `02_RLS_MATRIX.md` (RLS-01 → RLS-10) — P1
+
+## 13. E2E (Playwright, khung iPhone WebKit + Samsung Chromium) — P6
+E2E-01 Đăng nhập giả lập · E2E-02 Quick Add · E2E-03 Đóng góp quỹ chung · E2E-04 Đối soát · E2E-05 Nạp mục tiêu · E2E-06 Chốt sổ · E2E-07 Xuất Excel.
