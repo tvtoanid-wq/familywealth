@@ -14,8 +14,17 @@ export async function GET(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      // Cập nhật ảnh đại diện theo Google mỗi lần đăng nhập (người dùng đổi ảnh Google thì app đổi theo)
+      const meta = data.user?.user_metadata ?? {};
+      const avatar = (meta.avatar_url ?? meta.picture) as string | undefined;
+      if (data.user && avatar?.startsWith("https://")) {
+        await supabase.from("family_members").update({ avatar_url: avatar })
+          .eq("user_id", data.user.id).is("left_at", null);
+      }
+      return NextResponse.redirect(`${origin}${next}`);
+    }
   }
   const { data } = await supabase.auth.getUser();
   if (data.user) return NextResponse.redirect(`${origin}${next}`);

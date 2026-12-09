@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Settings } from "lucide-react";
 import { guardPage } from "@/lib/session";
 import { listVisibleAccounts } from "@/lib/family-data";
 import { formatVnd } from "@/lib/core/money";
 import { Card, Page } from "@/components/ui";
+import { Avatar } from "@/components/ui/Avatar";
 import { AccountList } from "@/components/onboarding/AccountList";
 
 /** Trang chủ tạm (Phase 2). Màn Tổng quan thật làm ở Phase 4a. */
@@ -16,11 +16,13 @@ export default async function Home() {
   return (
     <Page>
       <header className="flex items-center justify-between pt-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm text-muted">{m.familyName}</p>
           <h1 className="text-xl font-semibold">Chào {m.displayName}</h1>
         </div>
-        <Link href="/settings" aria-label="Cài đặt" className="rounded-full p-2 active:bg-border"><Settings className="size-6" /></Link>
+        <Link href="/settings" aria-label="Cài đặt" className="rounded-full active:opacity-80">
+          <Avatar name={m.displayName} src={m.avatarUrl ?? s.avatarUrl} size={44} />
+        </Link>
       </header>
       <Card className="text-center">
         <p className="text-sm text-muted">Tài sản ròng (bạn nhìn thấy)</p>
