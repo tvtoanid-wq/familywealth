@@ -65,17 +65,17 @@ File `.env.local` đã được chặn không cho đưa lên GitHub.
 ```powershell
 npx supabase login
 ```
-Trình duyệt mở ra → bấm **Authorize**. Quay lại PowerShell thấy "You are now logged in".
+Bấm Enter → trình duyệt mở ra hiện **mã xác nhận 8 ký tự** → bấm **Copy code** → quay lại PowerShell, bấm chuột phải để dán → Enter. Thấy "You are now logged in" là xong.
 ☐ **3.2** Nối thư mục với project (thay `abcdxyz` bằng Project ref ở 1.5):
 ```powershell
 npx supabase link --project-ref abcdxyz
 ```
-Khi hỏi mật khẩu database → dán **Database Password** ở bước 1.3 (gõ không hiện chữ là bình thường) → Enter.
+Nếu được hỏi mật khẩu database → dán **Database Password** ở bước 1.3 (gõ không hiện chữ là bình thường) → Enter. (CLI bản mới thường không hỏi.)
 ☐ **3.3** Đẩy cấu trúc database lên:
 ```powershell
-npx supabase db push
+npx supabase db push --remote
 ```
-Gõ `Y` khi được hỏi. Thành công khi thấy dòng `Finished supabase db push`.
+(Supabase CLI 3.x bắt buộc thêm `--remote`, nếu không nó tìm database trên máy.) Gõ `Y` khi được hỏi. Thành công khi thấy dòng `Finished supabase db push`.
 ☐ **3.4** Kiểm tra: vào Supabase → **Table Editor** → thấy các bảng `families`, `accounts`, `transactions`, ... (khoảng 25 bảng), mỗi bảng có nhãn **RLS enabled**.
 
 > Cách dự phòng nếu 3.1–3.3 lỗi: vào **SQL Editor** → **New query** → mở lần lượt 4 file trong thư mục `supabase\migrations\` (theo thứ tự tên) → copy toàn bộ nội dung → dán → **Run**. Báo Claude nếu có dòng đỏ.
