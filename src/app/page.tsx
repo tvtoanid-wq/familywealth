@@ -1,23 +1,33 @@
-import Image from "next/image";
-import { APP_NAME } from "@/lib/app-config";
+import Link from "next/link";
+import { Settings } from "lucide-react";
+import { guardPage } from "@/lib/session";
+import { listVisibleAccounts } from "@/lib/family-data";
+import { formatVnd } from "@/lib/core/money";
+import { Card, Page } from "@/components/ui";
+import { AccountList } from "@/components/onboarding/AccountList";
 
-/** Màn tạm của Phase 1 — để kiểm tra cài app lên màn hình chính. Giao diện thật làm ở Phase 4a. */
-export default function Home() {
+/** Trang chủ tạm (Phase 2). Màn Tổng quan thật làm ở Phase 4a. */
+export default async function Home() {
+  const s = (await guardPage("/"))!;
+  const m = s.membership!;
+  const accounts = await listVisibleAccounts(m.familyId);
+  const netWorth = accounts.reduce((t, a) => t + a.balance, 0);
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 pt-safe pb-safe text-center">
-      <Image src="/icons/icon-192.png" alt="" width={96} height={96} priority className="rounded-3xl" />
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">{APP_NAME}</h1>
-        <p className="text-muted">Bản thử nghiệm nền tảng (Phase 1).</p>
-      </div>
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-4 text-left text-[15px] leading-relaxed">
-        <p className="font-medium">Thử cài lên màn hình chính:</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
-          <li>iPhone (Safari): nút Chia sẻ → “Thêm vào MH chính”.</li>
-          <li>Samsung (Chrome): menu ⋮ → “Thêm vào màn hình chính / Cài đặt ứng dụng”.</li>
-        </ul>
-      </div>
-      <p className="money text-sm text-muted">Phiên bản {process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.0"}</p>
-    </main>
+    <Page>
+      <header className="flex items-center justify-between pt-4">
+        <div>
+          <p className="text-sm text-muted">{m.familyName}</p>
+          <h1 className="text-xl font-semibold">Chào {m.displayName}</h1>
+        </div>
+        <Link href="/settings" aria-label="Cài đặt" className="rounded-full p-2 active:bg-border"><Settings className="size-6" /></Link>
+      </header>
+      <Card className="text-center">
+        <p className="text-sm text-muted">Tài sản ròng (bạn nhìn thấy)</p>
+        <p className={`money mt-1 text-3xl font-semibold ${netWorth < 0 ? "text-expense" : ""}`}>{formatVnd(netWorth)}</p>
+      </Card>
+      <AccountList items={accounts} />
+      <p className="text-center text-xs text-muted">Bản thử nghiệm Phase 2 · Màn Tổng quan đầy đủ có ở Phase 4.</p>
+    </Page>
   );
 }

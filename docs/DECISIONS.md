@@ -71,7 +71,7 @@
 | D-72 | Q5: Phương thức trả nợ vay: `EQUAL_PRINCIPAL` (gốc đều, lãi trên dư nợ giảm dần), `ANNUITY` (trả đều hằng tháng), `OTHER` (nhập tay lịch). | [Quyết định] |
 | D-73 | Q6: Danh mục mặc định theo `04_DEFAULT_CATEGORIES.md`. | [Quyết định] |
 | D-74 | Q8: Ngày bắt đầu kỳ ngân sách mặc định = 1 (đổi được trong Cài đặt). | [Quyết định] |
-| D-75 | Q9: Chưa có thông tin phiên bản iOS của vợ Anh — kiểm tra ở Phase 2 khi cài thử. | [Cần Anh Toàn xác nhận] |
+| D-75 | Q9: iPhone của vợ Anh chạy **iOS 18.7.12** (Anh Toàn xác nhận 09/12) → đủ điều kiện PWA standalone và Web Push (cần ≥ 16.4). | [Đã xác minh – Anh Toàn] |
 | D-76 | Q10: Anh Toàn là ADMIN; vợ là MEMBER. | [Quyết định] |
 
 ## H. Phase 1 (09/12/2026)
@@ -79,7 +79,7 @@
 | ID | Nội dung | Nhãn |
 |---|---|---|
 | D-80 | Phiên bản đã cài: Next.js **16.5.1**, React 19.3.1, TypeScript 5, Tailwind CSS 4.3.3, `@supabase/ssr` 0.12.7, `@supabase/supabase-js` 2.120.0, zod 4.6.7, date-fns 4.4 + `@date-fns/tz` 1.5, lucide-react 1.89, Serwist (`serwist`, `@serwist/turbopack`) 9.6.0, Vitest 5.1.2, pg 8.23, Supabase CLI 3.5.0 (qua `npx`). Node ≥ 22. | [Quyết định] |
-| D-81 | Next.js sẽ phát hành bản vá bảo mật ngày 15/12/2026 → nâng `next` lên bản vá mới nhất ở đầu Phase 2. | [Quyết định] |
+| D-81 | Next.js sẽ phát hành bản vá bảo mật ngày 15/12/2026 → nâng `next` lên bản vá mới nhất. Kiểm tra 09/12: `latest` vẫn là 16.5.1 (phát hành 07/12) nên chưa có gì để nâng; làm ngay khi bản vá ra (theo dõi trong BACKLOG). | [Quyết định] |
 | D-15 | Test RLS chạy trên **Postgres tạm** (local hoặc GitHub Actions) với file giả lập `tests/db/supabase-stub.sql` (schema `auth`, `auth.uid()`, role `anon/authenticated`, quyền mặc định như Supabase). Không bao giờ chạy test xóa/tạo DB trên Supabase cloud (helper chặn host khác localhost). Test Realtime (RLS-07) cần Supabase thật → làm ở Phase 4b. | [Quyết định] |
 | D-16 | Tắt `cacheComponents` của Next 16: app dữ liệu riêng từng người (cookie) và route service worker của Serwist cần route segment config không tương thích. | [Quyết định] |
 | D-17 | Service worker: Serwist bản Turbopack (route `/serwist/sw.js`), `skipWaiting: false` + banner "Có bản cập nhật — Tải lại" gửi `SKIP_WAITING`. Tắt SW khi `npm run dev`. | [Quyết định] |
@@ -90,3 +90,17 @@
 | D-33 | Client không được cấp quyền đọc cột `from_account_id`/`to_account_id` trên bảng `transactions` gốc (column privilege) — chỉ đọc qua `v_transactions`. Hàm `account_ledger_balance` trả `null` nếu người gọi không thấy Account. | [Quyết định] |
 | D-34 | Ghi giao dịch trực tiếp vào bảng (có RLS) ở Phase 1–3; Phase 4b chuyển sang RPC `security definer` để ghi giao dịch + dòng tách trong 1 lần gọi. | [Giả định] |
 | D-35 | CI GitHub Actions (`.github/workflows/ci.yml`): typecheck → lint → unit + coverage → test RLS (Postgres 16) → build, chạy mỗi lần push/PR. | [Quyết định] |
+
+## I. Phase 2 — Đăng nhập, Gia đình & Wizard (09/12/2026)
+
+| ID | Nội dung | Nhãn |
+|---|---|---|
+| D-90 | Đăng nhập Google bằng **chuyển trang** (redirect, luồng PKCE), không dùng popup. Trang `/auth/callback`: nếu đổi code lỗi nhưng đã có phiên (iPhone standalone đôi khi gọi callback 2 lần) thì vẫn coi là thành công. Thêm `prompt=select_account` để 2 vợ chồng dùng chung máy chọn đúng tài khoản. | [Quyết định] |
+| D-91 | Service worker không bao giờ cache `/auth/*` (NetworkOnly). | [Quyết định] |
+| D-92 | Proxy chỉ chặn người **chưa đăng nhập** (→ `/login?next=`). Điều hướng theo gia đình/wizard làm trong từng trang (`guardPage`) để không truy vấn DB ở mọi request. Tham số `next` được lọc chống chuyển hướng ra ngoài (`safeNextPath`). | [Quyết định] |
+| D-93 | Tạo tài khoản + "Số dư đầu kỳ" qua 1 RPC `create_account_with_opening` (**SECURITY INVOKER** → RLS vẫn áp dụng, chủ sở hữu luôn là người gọi). Nợ (thẻ tín dụng, khoản vay) ghi ADJUSTMENT tiền **ra** → số dư âm. Vàng/ngoại tệ/CK lưu cả số lượng (`quantity_delta`) và giá trị ước tính tại ngày khai báo. | [Quyết định] |
+| D-94 | Wizard đánh dấu xong trong `user_settings.onboarding_done = {done: true}`. "Bỏ qua tất cả" cũng tính là xong; mục bỏ qua thêm lại sau. Wizard chưa có nút sửa/xóa mục đã khai — sửa ở màn Tài sản (Phase 4b). | [Giả định] |
+| D-95 | Mời qua email (PLAN 6.1): MVP **không gửi email** (cần dịch vụ gửi mail, thêm chi phí & cấu hình). Thay bằng nút **Chia sẻ** (Zalo/Messenger/SMS) gửi kèm link app + mã. Cột `invites.email` giữ để làm sau. | [Giả định — cần Anh Toàn đồng ý] |
+| D-96 | Rời gia đình = RPC `leave_family` (đặt `left_at`, bỏ ví mặc định). Account Riêng vẫn thuộc người đó; Account Chung ở lại. Người quản lý duy nhất không rời được. Phải gõ "RỜI" để xác nhận. | [Quyết định] |
+| D-97 | Đăng xuất mọi thiết bị = `signOut({scope: 'global'})` (thu hồi refresh token). Máy đang mở app có thể còn vào được tối đa đến khi access token hết hạn (mặc định 1 giờ). | [Đã xác minh – tài liệu Supabase Auth] |
+| D-98 | Mô hình 50/30/20 và "Tự đặt" ở Phase 2 chỉ lưu lựa chọn (`families.budget_model`); cách tính ngân sách tương ứng làm ở Phase 3. | [Giả định] |

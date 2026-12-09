@@ -132,3 +132,25 @@ Phase thực hiện: **P1** (RLS) · **P3** (logic lõi, Vitest) · **P4b/P5** (
 
 ## 13. E2E (Playwright, khung iPhone WebKit + Samsung Chromium) — P6
 E2E-01 Đăng nhập giả lập · E2E-02 Quick Add · E2E-03 Đóng góp quỹ chung · E2E-04 Đối soát · E2E-05 Nạp mục tiêu · E2E-06 Chốt sổ · E2E-07 Xuất Excel.
+
+## 11. Đăng nhập, gia đình & wizard (PLAN 6.1) — P2
+| ID | Kịch bản | Kỳ vọng | Tự động? |
+|---|---|---|---|
+| ONB-01 | Wizard: tiền mặt 2.500.000 | Số dư +2.500.000; 1 giao dịch ADJUSTMENT/OPENING nguồn WIZARD | DB test |
+| ONB-02 | Thẻ tín dụng nợ 3.000.000 | Số dư −3.000.000 | DB test |
+| ONB-03 | Khoản vay còn nợ 800tr | Số dư −800.000.000 | DB test |
+| ONB-04 | Vàng 5 chỉ, giá trị 42,5tr | Số dư 42.500.000; số lượng 5 | DB test |
+| ONB-05 | Ví số dư 0 | Có Account, không có giao dịch | DB test |
+| ONB-06 | Sổ tiết kiệm thiếu lãi suất | Từ chối; không để lại Account mồ côi | DB test |
+| ONB-07 | Số dư âm | Từ chối | DB test |
+| ONB-08 | Người nhà B tạo Account vào nhà A qua RPC | Từ chối (RLS) | DB test |
+| ONB-09 | Gửi owner_user_id của người khác trong JSON | Bị bỏ qua, chủ = người gọi; TK Riêng của vợ chồng không thấy | DB test |
+| ONB-10 | Tài sản ròng ban đầu | = Σ số dư nhìn thấy được | DB test |
+| INV-01..04 | Thu hồi mã · MEMBER không thấy mã · mã hết hạn · đang ở gia đình khác | INVALID / 0 dòng / INVALID / ALREADY_IN_FAMILY | DB test |
+| MEM-01..03 | ADMIN duy nhất rời · thành viên rời · anon gọi RPC | Từ chối / mất quyền xem, TK chung ở lại / permission denied | DB test |
+| AUTH-01 | Chưa đăng nhập mở `/settings` | Chuyển `/login?next=%2Fsettings` | Unit + chạy thử |
+| AUTH-02 | `next=//evil.com` hoặc `https://…` | Bỏ qua, về `/` | Unit |
+| AUTH-03 | Đăng nhập Google trên **iPhone đã cài app** (standalone) | Quay về app, đã đăng nhập | **Tay — Anh Toàn** |
+| AUTH-04 | Đăng nhập Google trên **Samsung đã cài app** | Như trên | **Tay — Anh Toàn** |
+| AUTH-05 | Đăng xuất mọi thiết bị trên máy A | Máy B phải đăng nhập lại (≤ 1 giờ) | **Tay** |
+| ONB-UI-01 | Vợ nhập mã mời trên iPhone | Vào gia đình, thấy wizard rút gọn, thấy ví Chung | **Tay** |

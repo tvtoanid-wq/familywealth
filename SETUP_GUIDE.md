@@ -128,6 +128,34 @@ Bấm **Deploy**, chờ 1–3 phút → thấy pháo hoa 🎉.
 
 ---
 
+# PHẦN 2 — Trước khi thử đăng nhập (Phase 2)
+
+## Bước 8. Cho phép mọi tài khoản Gmail đăng nhập (Publish app)
+Mặc định Google để app ở chế độ **Testing**: chỉ Gmail có trong danh sách "test users" mới đăng nhập được.
+☐ **8.1** Mở https://console.cloud.google.com/auth/audience?project=vi-nha-minh-517213
+☐ **8.2** Mục **Publishing status: Testing** → bấm **Publish app** → **Confirm**. App chỉ xin tên + email + ảnh đại diện nên Google không yêu cầu duyệt `[Cần kiểm tra khi làm thật]`.
+☐ (Cách khác, nếu không muốn publish) **Test users → + Add users** → thêm Gmail của Anh và của vợ.
+☐ **8.3** Ở trang **Clients → Supabase**: secret cũ (đuôi `rBLr`) không dùng nữa → **Disable** → 🗑 xóa. Giữ secret đuôi `48qf`.
+
+## Bước 9. Tự động deploy khi có code mới (nối Vercel ↔ GitHub)
+☐ **9.1** Mở https://vercel.com/tvtoanid-wq/familywealth/settings/git
+☐ **9.2** **Connect Git Repository** → **GitHub** → nếu được hỏi thì **Install** Vercel cho GitHub → chọn **Only select repositories** → `familywealth` → **Install**.
+☐ **9.3** Chọn repo `familywealth` → **Connect**. Từ giờ mỗi lần Claude đẩy code lên nhánh `main`, Vercel tự build bản mới (1–3 phút).
+
+## Bước 10. Áp migration mới lên Supabase (mỗi Phase có migration)
+Trong PowerShell, thư mục `D:\Projects\familywealth`:
+```powershell
+git pull
+npx supabase db push --remote
+npx supabase migration list --remote
+```
+Cột **Remote** phải có đủ các dòng như cột **Local** (Phase 2 thêm `20261209000005_onboarding`).
+
+## Bước 11. Thử đăng nhập trên điện thoại
+☐ **Samsung:** mở icon "Ví Nhà Mình" → **Tiếp tục với Google** → chọn Gmail → quay về app → **Tạo gia đình mới** → làm wizard.
+☐ **iPhone (vợ):** mở icon → **Tiếp tục với Google** → quay về app → **Tôi có mã mời** → nhập mã Anh gửi (Cài đặt → Mời người nhà).
+☐ Nếu iPhone đăng nhập xong mà vẫn ở màn đăng nhập: xóa icon khỏi màn hình chính → mở **Safari** → vào địa chỉ app → đăng nhập trong Safari → **Chia sẻ → Thêm vào MH chính** lại (iOS 16.7+ mang theo phiên đăng nhập khi cài).
+
 ## Phụ lục A — Chạy kiểm tra trên máy Windows (PowerShell)
 ```powershell
 cd D:\Projects\familywealth

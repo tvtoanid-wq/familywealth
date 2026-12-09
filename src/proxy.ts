@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { readPublicEnv } from "@/lib/env";
+import { isPublicPath } from "@/lib/core/auth-routing";
 
 /**
- * Làm mới phiên đăng nhập Supabase trước mỗi lần tải trang (cookie).
- * Chưa cấu hình Supabase (bản preview Phase 1) → bỏ qua.
- * Kiểm tra quyền thật sự nằm ở RLS trong database, không ở đây.
+ * Làm mới phiên đăng nhập Supabase (cookie) trước mỗi lần tải trang và
+ * đưa người chưa đăng nhập về /login. Điều hướng theo gia đình/wizard nằm ở từng trang (guardPage).
+ * Kiểm tra quyền dữ liệu thật sự nằm ở RLS trong database.
  */
 export async function proxy(request: NextRequest) {
   const env = readPublicEnv();
@@ -23,7 +24,17 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  const path = request.nextUrl.pathname;
+  if (!data?.claims && !isPublicPath(path) && request.method === "GET") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
+    const redirect = NextResponse.redirect(url);
+    for (const c of response.cookies.getAll()) redirect.cookies.set(c);
+    return redirect;
+  }
   return response;
 }
 
