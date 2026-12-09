@@ -28,3 +28,15 @@ describe("Ảnh tự chọn", () => {
     ["data:image/jpeg;base64," + "A".repeat(70_000), false],
   ])("%#", (s, ok) => expect(isValidAvatarDataUrl(s as string)).toBe(ok));
 });
+
+import { formatPercent, formatVndSigned } from "@/lib/core/money";
+describe("định dạng hiển thị có dấu (PLAN 7.4)", () => {
+  it("số tiền có dấu và % tối đa 1 chữ số thập phân", () => {
+    expect(formatVndSigned(1_250_000)).toBe("+1.250.000 ₫");
+    expect(formatVndSigned(-250_000)).toBe("−250.000 ₫");
+    expect(formatVndSigned(0)).toBe("0 ₫");
+    expect(formatPercent(0.845)).toBe("84,5%");
+    expect(formatPercent(0.84)).toBe("84%");
+    expect(formatPercent(0.04999)).toBe("5%");
+  });
+});

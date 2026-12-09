@@ -159,3 +159,19 @@ describe("JAR-06 & tổng hợp trạng thái Lọ", () => {
     expect(todayCanSpendFor([], [], period, "2026-12-22").perDay).toBe(0);
   });
 });
+
+import { buildBudgetView } from "./budget-view";
+describe("Bức tranh ngân sách (màn Tổng quan)", () => {
+  const accs: LedgerAccount[] = [{ id: "fund", type: "BANK", scope: "SHARED" }];
+  const tx = (id: string, amount: number, cat: string): LedgerTx => ({ id, type: "EXPENSE", occurredOn: "2026-12-08", amount, fromAccountId: "fund", categoryKey: cat });
+  it("cảnh báo Lọ vượt ngưỡng, tối đa 3, đỏ trước; hôm nay có thể chi", () => {
+    const txs = [{ id: "i", type: "INCOME", occurredOn: "2026-12-01", amount: 10e6, toAccountId: "fund", categoryKey: "luong" } as LedgerTx,
+      tx("1", 5.4e6, "cho"), tx("2", 0.9e6, "an-ngoai"), tx("3", 0.52e6, "sach"), tx("4", 0.3e6, "qua"), tx("5", 0.3e6, "xang")];
+    const v = buildBudgetView(accs, txs, [{ dueOn: "2026-12-15", amount: 500_000, paid: false }], "2026-12-09", 1, 8e6);
+    expect(v.period).toEqual({ start: "2026-12-01", end: "2026-12-31" });
+    expect(v.plannedIncome).toBe(8e6); expect(v.actualIncome).toBe(10e6);
+    expect(v.alerts.length).toBeLessThanOrEqual(3); expect(v.alerts[0].code).toBe("NEC");
+    expect(v.unpaidBills).toBe(500_000); expect(v.daysLeft).toBe(23);
+    expect(v.canSpend.pool).toBe(v.jars.find((j) => j.code === "NEC")!.remaining + v.jars.find((j) => j.code === "PLAY")!.remaining - 500_000);
+  });
+});

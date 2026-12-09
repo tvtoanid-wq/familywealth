@@ -25,3 +25,14 @@ export function formatVndTyping(input: string): string {
   const n = parseVndInput(input);
   return n === null ? input.replace(/[^\d]/g, "") : formatVnd(n, { symbol: false });
 }
+
+/** Số tiền có dấu rõ ràng (PLAN 7.4): +1.250.000 ₫ / −250.000 ₫; 0 không dấu. */
+export function formatVndSigned(amount: number): string {
+  return amount > 0 ? `+${formatVnd(amount)}` : formatVnd(amount);
+}
+
+/** Tỷ lệ → "84,5%" (tối đa 1 chữ số thập phân, dấu phẩy kiểu Việt Nam). */
+export function formatPercent(ratio: number): string {
+  const v = Math.round(ratio * 1000) / 10;
+  return `${String(v).replace(".", ",")}%`;
+}
