@@ -84,6 +84,7 @@ export default async function SettingsPage() {
       </section>
 
       {m?.role === "ADMIN" && <GroupBudgetsPanel initial={Object.fromEntries(((await supabase.from("group_budgets").select("group_key, amount").eq("family_id", m.familyId)).data ?? []).map((r) => [r.group_key as string, Number(r.amount)]))} />}
+      {m && <Link href="/chot-so" className="flex min-h-14 items-center justify-between rounded-2xl border border-border bg-card px-4 font-medium">Chốt sổ cuối tháng<span className="text-muted">›</span></Link>}
       {m && <ExportPanel />}
       {m && <BackupPanel />}
       <AppearanceSettings />

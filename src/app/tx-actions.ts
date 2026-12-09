@@ -28,6 +28,7 @@ export type TxResult = { ok: true } | { ok: false; error: string };
 
 const MSG: Record<string, string> = {
   NOT_AUTHENTICATED: "Phiên đăng nhập đã hết, vui lòng đăng nhập lại",
+  MONTH_CLOSED: "Tháng này đã chốt sổ — cần người quản lý mở lại sổ mới thêm/sửa/xóa được",
   PAYER_NOT_MEMBER: "Người chi không thuộc gia đình",
 };
 
@@ -102,6 +103,7 @@ export async function deleteTransactionAction(id: string): Promise<{ ok: boolean
   if (!uuid.safeParse(id).success) return { ok: false, error: "Giao dịch không hợp lệ" };
   const sb = await createSupabaseServerClient();
   const { data, error } = await sb.from("transactions").update({ deleted_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error?.message?.includes("MONTH_CLOSED")) return { ok: false, error: MSG.MONTH_CLOSED };
   if (error || !data?.length) return { ok: false, error: "Không xóa được giao dịch này" };
   return { ok: true };
 }
@@ -114,6 +116,7 @@ export async function updateTransactionAction(id: string, raw: { occurredOn: str
   if (!uuid.safeParse(id).success || !p.success) return { ok: false, error: p.success ? "Giao dịch không hợp lệ" : p.error.issues[0]?.message };
   const sb = await createSupabaseServerClient();
   const { data, error } = await sb.from("transactions").update({ occurred_on: p.data.occurredOn, note: p.data.note || null }).eq("id", id).select("id");
+  if (error?.message?.includes("MONTH_CLOSED")) return { ok: false, error: MSG.MONTH_CLOSED };
   if (error || !data?.length) return { ok: false, error: "Không sửa được giao dịch này" };
   return { ok: true };
 }

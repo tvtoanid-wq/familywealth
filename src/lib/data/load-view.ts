@@ -9,7 +9,8 @@ import type { QuickAddAccount } from "@/lib/core/quickadd/parser";
 import type { LoanMethod } from "@/lib/core/loans";
 import type { TxNames } from "@/components/app/TxItem";
 import { groupOfCategoryName } from "@/lib/core/category-groups";
-import { addMonths, parseYmd, toYmd, type Ymd } from "@/lib/core/ymd";
+import { summarizeFlow } from "@/lib/core/ledger";
+import { addDays, addMonths, parseYmd, toYmd, type Ymd } from "@/lib/core/ymd";
 
 export interface LoadedData {
   /** Dựng View cho chế độ xem (Gia đình / Của tôi) từ cùng một lần nạp. */
@@ -24,6 +25,11 @@ export interface LoadedData {
   members: { id: string; name: string }[];
   groupOfCategory: Record<string, string>;
   groupBudgets: Record<string, number>;
+  closedMonths: string[];
+  closings: { month: string; scope: string; status: string; mine: boolean }[];
+  firstMonth: string;
+  staleWallets: { id: string; name: string; days: number }[];
+  weekExpense: number;
 }
 
 type Row = Record<string, unknown>;
@@ -43,10 +49,10 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
   const since = addMonths(toYmd(y, 1, 1), -1); // đủ cho năm nay + so sánh tháng trước
   const f = p.familyId;
 
-  const [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem, mbr, gb] = await Promise.all([
+  const [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem, mbr, gb, cl] = await Promise.all([
     sb.from("families").select("budget_start_day").eq("id", f).maybeSingle(),
     sb.from("v_account_balances").select("account_id,name,account_type,visibility,owner_user_id,balance,quantity").eq("family_id", f),
-    sb.from("accounts").select("id,location,loan_principal,interest_rate,term_months,opened_on,repay_method,archived").eq("family_id", f).is("deleted_at", null),
+    sb.from("accounts").select("id,location,loan_principal,interest_rate,term_months,opened_on,repay_method,archived,maturity_on,due_day,created_at,last_reconciled_on").eq("family_id", f).is("deleted_at", null),
     sb.from("v_transactions").select("*").eq("family_id", f).gte("occurred_on", since).order("occurred_on", { ascending: false }).limit(5000),
     sb.from("categories").select("id,name,kind,jar_code,system_key").eq("family_id", f).is("deleted_at", null),
     sb.from("savings_goals").select("id,name,target,starts_on,due_on,hold_method,account_id").eq("family_id", f).is("deleted_at", null).is("completed_at", null),
@@ -59,9 +65,10 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
     sb.from("quick_add_memory").select("keyword,category_id,account_id,user_id").eq("family_id", f),
     sb.from("family_members").select("user_id,display_name").eq("family_id", f).is("left_at", null).order("joined_at"),
     sb.from("group_budgets").select("group_key,amount").eq("family_id", f),
+    sb.from("month_closings").select("month,scope,status,scope_user_id").eq("family_id", f),
   ]);
 
-  const failed = [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem, mbr, gb].find((r) => r.error);
+  const failed = [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem, mbr, gb, cl].find((r) => r.error);
   if (failed?.error) throw new Error(`Không nạp được dữ liệu: ${failed.error.message}`);
 
   const extra = new Map<string, Row>((accs.data ?? []).map((r) => [str(r.id), r as Row]));
@@ -135,6 +142,30 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
   const jarPercents: JarPercents = j ? { NEC: num(j.nec_pct), FFA: num(j.ffa_pct), LTSS: num(j.ltss_pct), EDU: num(j.edu_pct), PLAY: num(j.play_pct), GIVE: num(j.give_pct) } : DEFAULT_JAR_PERCENTS;
   const incomeFlows = txs.filter((t) => t.type === "INCOME").length;
 
+  // Sắp đến hạn: sổ tiết kiệm đáo hạn, thẻ tín dụng
+  const extraUpcoming: ViewInput["extraUpcoming"] = [];
+  for (const a of accounts) {
+    const x = extra.get(a.id);
+    if (!x || a.hidden) continue;
+    if (a.type === "SAVINGS_DEPOSIT" && x.maturity_on) extraUpcoming.push({ label: `Sổ tiết kiệm ${a.name} đáo hạn`, dueOn: str(x.maturity_on) as Ymd, amount: Math.max(balances.money[a.id] ?? 0, 0) });
+    if (a.type === "CREDIT_CARD" && x.due_day) {
+      const dd = num(x.due_day); const { y: ty, m: tm, d: td } = parseYmd(today);
+      const mk = (yy: number, mm: number) => toYmd(yy, mm, Math.min(dd, new Date(Date.UTC(yy, mm, 0)).getUTCDate()));
+      let due = mk(ty, tm); if (td > dd) { const n = addMonths(toYmd(ty, tm, 1), 1); const p2 = parseYmd(n); due = mk(p2.y, p2.m); }
+      extraUpcoming.push({ label: `Thẻ ${a.name} đến hạn thanh toán`, dueOn: due, amount: Math.max(-(balances.money[a.id] ?? 0), 0) });
+    }
+  }
+  // Ví lâu chưa đối soát (>30 ngày kể từ lần đối soát hoặc ngày tạo)
+  const staleWallets = accounts.filter((a) => !a.hidden && a.scope === "SHARED" && ["CASH", "BANK", "EWALLET"].includes(a.type)).flatMap((a) => {
+    const x = extra.get(a.id); if (!x) return [];
+    const ref = str(x.last_reconciled_on) || str(x.created_at).slice(0, 10);
+    const days = Math.round((Date.parse(today) - Date.parse(ref)) / 86400000);
+    return days > 30 ? [{ id: a.id, name: a.name, days }] : [];
+  });
+  const wd = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const weekStart = addDays(today, -((wd + 6) % 7));
+  const weekExpense = summarizeFlow(accounts, txs, { from: weekStart, to: today, mode: "FAMILY" }).expense;
+
   const input: ViewInput = {
     today, mode: "FAMILY", viewerId: p.userId, accounts, balances, txs, valuations,
     bills: (rules.data ?? []).filter((r) => r.kind === "BILL").map((r) => ({ name: str(r.name), amount: num(r.amount), dueOn: str(r.next_due_on) as Ymd, paid: false })),
@@ -149,7 +180,7 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
       if (!x || !x.loan_principal || !x.term_months || !x.opened_on) return [];
       return [{ accountId: a.id, principal: num(x.loan_principal), annualRatePct: num(x.interest_rate), months: num(x.term_months), method: (x.repay_method as LoanMethod) ?? "OTHER", startOn: str(x.opened_on) as Ymd, paidPeriods: paidBy.get(a.id) ?? 0 }];
     }),
-    extraUpcoming: [],
+    extraUpcoming,
     budgetStartDay: num(fam.data?.budget_start_day) || 1,
     plannedIncome: null,
     jarPercents,
@@ -167,6 +198,10 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
   for (const g of gb.data ?? []) groupBudgets[str(g.group_key)] = num(g.amount);
 
   return {
+    closedMonths: (cl.data ?? []).filter((c) => c.scope === "SHARED" && c.status === "CLOSED").map((c) => str(c.month).slice(0, 7)),
+    closings: (cl.data ?? []).map((c) => ({ month: str(c.month).slice(0, 7), scope: str(c.scope), status: str(c.status), mine: c.scope_user_id === p.userId })),
+    firstMonth: [...extra.values()].reduce((m, x) => { const c = str(x.created_at).slice(0, 7); return c && c < m ? c : m; }, today.slice(0, 7)),
+    staleWallets, weekExpense,
     members: (mbr.data ?? []).map((m) => ({ id: str(m.user_id), name: str(m.display_name) })), groupOfCategory, groupBudgets,
     viewFor: (mode) => buildView({ ...input, mode }), input, names: { accounts: accName, categories: catName, members: Object.fromEntries((mbr.data ?? []).map((m) => [str(m.user_id), str(m.display_name)])) },
     quickAccounts: accounts.filter((a) => !a.hidden).map((a) => ({ id: a.id, name: a.name, type: a.type })),

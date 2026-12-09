@@ -218,3 +218,11 @@ Ca bổ sung của Phase 3 (chỉ thêm, không sửa ca cũ):
 | GB-01..03 | Quyền ngân sách nhóm: ADMIN ghi, thành viên chỉ xem, gia đình khác không thấy | RLS đúng |
 | GRP-01, RPT-01..05 | Ánh xạ nhóm, tách theo người chi, vượt ngân sách, TK riêng, tách hóa đơn, thiếu người chi | Đúng |
 
+## 16. Phase 5b — thông báo, chốt sổ (tests/unit/{reminders,snapshot}.test.ts, tests/db/closing.test.ts)
+| Mã | Tình huống | Kỳ vọng |
+|---|---|---|
+| REM-01..06 | Nhắc hạn, chốt sổ, bản tin tuần, mùng 1/rằm/Tết, ví lâu chưa đối soát, thứ tự & khóa duy nhất | Đúng |
+| SNAP-01..03 | Số dư cuối tháng gỡ giao dịch sau đó, thu/chi tháng, phần Riêng tách khỏi Chung | Đúng |
+| CLOSE-NEXT-01 | Tháng cần chốt kế tiếp | Đúng thứ tự, bỏ qua tháng đang chạy |
+| CLOSE-DB-01..08 | Không chốt tháng chưa hết; chỉ ADMIN chốt/mở Chung; snapshot FINAL; khóa ví Chung khi đã chốt; mở lại → NEEDS_RETAKE; phần Riêng tự chốt, người khác không đọc | Đúng |
+

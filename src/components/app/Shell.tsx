@@ -6,6 +6,7 @@ import { Bell, ChartPie, House, Plus, ReceiptText, Wallet } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { PrivacyProvider, PrivacyToggle } from "./Privacy";
 import { lunarLabel } from "@/lib/core/lunar";
+import { BellLink } from "./BellLink";
 import { PinGate } from "./PinGate";
 import { SyncAgent } from "./SyncAgent";
 import { QuickAddSheet, type QuickAddHandlers } from "./QuickAddSheet";
@@ -50,7 +51,7 @@ function Tabs({ base }: { base: string }) {
   );
 }
 
-export function Shell(p: { children: ReactNode; name: string; avatar: string | null; today: string; accounts: QuickAddAccount[]; base: string; demo: boolean; familyId?: string; quickAdd?: QuickAddHandlers }) {
+export function Shell(p: { children: ReactNode; name: string; avatar: string | null; today: string; accounts: QuickAddAccount[]; base: string; demo: boolean; familyId?: string; reminderKeys?: string[]; quickAdd?: QuickAddHandlers }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const handlers = p.quickAdd ? { ...p.quickAdd, onSaved: () => router.refresh() } : undefined;
@@ -61,7 +62,7 @@ export function Shell(p: { children: ReactNode; name: string; avatar: string | n
           <div className="flex min-h-14 items-center"><Suspense fallback={null}><ModeSwitch /></Suspense></div>
           <div className="flex items-center">
             <PrivacyToggle />
-            <button type="button" aria-label="Thông báo" className="grid size-11 place-items-center rounded-full text-muted active:bg-card"><Bell size={22} /></button>
+            {p.demo ? <button type="button" aria-label="Thông báo" className="grid size-11 place-items-center rounded-full text-muted active:bg-card"><Bell size={22} /></button> : <BellLink keys={p.reminderKeys ?? []} />}
             <Link href="/settings" aria-label="Cài đặt" className="grid size-11 place-items-center"><Avatar name={p.name} src={p.avatar} size={32} /></Link>
           </div>
         </header>

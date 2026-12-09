@@ -69,3 +69,15 @@ export function needsReconcile(lastReconciledOn: Ymd | null, today: Ymd, days = 
   const a = new Date(lastReconciledOn + "T00:00:00Z").getTime(), b = new Date(today + "T00:00:00Z").getTime();
   return Math.round((b - a) / 86_400_000) > days;
 }
+
+/** Tháng cần chốt kế tiếp: tháng đã kết thúc sớm nhất (từ tháng đầu có dữ liệu) chưa chốt; null nếu đã chốt hết. */
+export function nextMonthToClose(today: Ymd, closed: ReadonlySet<MonthKey>, firstMonth: MonthKey): MonthKey | null {
+  const [ty, tm] = today.split("-").map(Number);
+  let [y, m] = firstMonth.split("-").map(Number);
+  while (y < ty || (y === ty && m < tm)) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    if (!closed.has(key)) return key;
+    if (++m > 12) { m = 1; y++; }
+  }
+  return null;
+}
