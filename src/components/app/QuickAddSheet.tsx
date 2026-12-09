@@ -31,7 +31,7 @@ export function QuickAddSheet({ onClose, today, accounts }: { onClose: () => voi
           <h2 className="text-lg font-semibold">Nhập nhanh</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 place-items-center rounded-full active:bg-card"><X size={22} /></button>
         </div>
-        <input autoFocus value={text} onChange={(e) => { setText(e.target.value); setSaved(null); }} placeholder="VD: đi chợ 250k"
+        <input autoFocus autoComplete="off" autoCorrect="off" name="quick-add-demo" enterKeyHint="done" value={text} onChange={(e) => { setText(e.target.value); setSaved(null); }} placeholder="VD: đi chợ 250k"
           className="min-h-12 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-brand" aria-label="Câu nhập nhanh" />
         {!r && (
           <div className="mt-3 flex flex-wrap gap-2">

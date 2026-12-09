@@ -18,10 +18,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <Card className="text-center">
         <p className="text-sm text-muted">Tài sản ròng {mine ? "của tôi" : "của gia đình"}</p>
         <p className="mt-1 text-[34px] font-semibold leading-tight"><Money amount={v.nw.net} /></p>
-        <p className={`mt-1 inline-flex items-center gap-1 text-sm font-medium ${up ? "text-income" : "text-expense"}`}>
-          {up ? <TrendingUp size={16} aria-hidden /> : <TrendingDown size={16} aria-hidden />}
-          <Money amount={v.deltaNw} signed />{pct !== null && ` (${up ? "+" : "−"}${formatPercent(Math.abs(pct))})`} so với cuối tháng trước
+        <p className={`mt-1 flex flex-wrap items-center justify-center gap-x-2 text-sm font-medium ${up ? "text-income" : "text-expense"}`}>
+          <span className="inline-flex items-center gap-1">{up ? <TrendingUp size={16} aria-hidden /> : <TrendingDown size={16} aria-hidden />}
+            <Money amount={v.deltaNw} signed />{pct !== null && ` (${up ? "+" : "−"}${formatPercent(Math.abs(pct))})`}</span>
         </p>
+        <p className="text-[13px] text-muted">so với cuối tháng trước</p>
       </Card>
 
       {!mine && (

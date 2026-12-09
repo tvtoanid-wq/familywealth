@@ -22,7 +22,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
       <h1 className="text-xl font-semibold">Thu chi</h1>
       <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3"><Search size={18} className="text-muted" aria-hidden />
         <input aria-label="Tìm giao dịch" placeholder="Tìm theo ghi chú, danh mục…" className="min-h-11 flex-1 bg-transparent outline-none" /></div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Lọc">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Lọc">
         {["Tháng này", "Tất cả ví", "Mọi loại", "Mọi người"].map((c, i) => (
           <button key={c} type="button" aria-pressed={i === 0} className={`min-h-9 shrink-0 rounded-full border px-3 text-sm ${i === 0 ? "border-brand bg-brand/10 text-brand" : "border-border bg-card text-muted"}`}>{c}</button>
         ))}

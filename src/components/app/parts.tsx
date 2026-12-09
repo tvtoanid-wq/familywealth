@@ -48,14 +48,15 @@ const JAR_TONE: Record<JarColor, { bar: string; label: string }> = {
 export function JarCard({ j, compact = false }: { j: JarStatus; compact?: boolean }) {
   const tone = JAR_TONE[j.color];
   const pct = j.percentUsed === null ? 0 : Math.min(j.percentUsed, 100);
+  const fast = j.color === "GREEN" && j.burnLevel !== null && j.burnLevel !== "NORMAL";
   const burn = j.burnLevel === "RED" ? "Tốc độ chi tiêu: rất nhanh" : j.burnLevel === "YELLOW" ? "Tốc độ chi tiêu: hơi nhanh" : null;
   return (
     <Card className={compact ? "p-3" : ""}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-medium">{j.name}</h3>
-        <span className="text-sm font-medium">{j.percentUsed === null ? "—" : `${Math.round(j.percentUsed)}%`} · {tone.label}</span>
+        <span className="text-sm font-medium">{j.percentUsed === null ? "—" : `${Math.round(j.percentUsed)}%`} · {fast ? "Chi nhanh" : tone.label}</span>
       </div>
-      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={`Đã dùng ${j.name}`}>
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={`Đã dùng ${j.name}`}>
         <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-2 text-sm text-muted">Còn <Money amount={j.remaining} className="font-medium text-fg" /> / <Money amount={j.budget} /></p>
@@ -78,7 +79,7 @@ export function SubTabs({ base, tabs, active, mine }: { base: string; tabs: { ke
 export function Progress({ percent, tone = "bg-brand", label }: { percent: number; tone?: string; label: string }) {
   const p = Math.min(Math.max(percent, 0), 100);
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+    <div className="h-2.5 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
       <div className={`h-full rounded-full ${tone}`} style={{ width: `${p}%` }} />
     </div>
   );

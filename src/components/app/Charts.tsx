@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Respons
 import { usePrivacy } from "./Privacy";
 import { formatVnd } from "@/lib/core/money";
 
-const short = (v: number) => (Math.abs(v) >= 1e9 ? `${(v / 1e9).toFixed(1)} tỷ` : `${Math.round(v / 1e6)} tr`).replace(".", ",");
+const short = (v: number) => (Math.abs(v) >= 1e9 ? `${(v / 1e9).toFixed(1)} tỷ` : Math.abs(v) < 1e6 ? `${Math.round(v / 1e3)} k` : `${Math.round(v / 1e6)} tr`).replace(".", ",");
 
 function useFmt() {
   const { hidden } = usePrivacy();

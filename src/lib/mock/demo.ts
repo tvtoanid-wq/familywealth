@@ -22,10 +22,10 @@ export interface DemoAccount extends LedgerAccount { name: string; place: string
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   { id: "cash", name: "Ví tiền mặt", place: "Ở nhà", type: "CASH", scope: "SHARED", aliases: ["tien mat"] },
-  { id: "fund", name: "Quỹ chung (Vietcombank)", place: "Vietcombank", type: "BANK", scope: "SHARED", aliases: ["quy chung", "vcb"] },
+  { id: "fund", name: "Quỹ chung", place: "Vietcombank", type: "BANK", scope: "SHARED", aliases: ["quy chung", "vcb"] },
   { id: "momo", name: "MoMo", place: "Điện thoại", type: "EWALLET", scope: "SHARED", aliases: ["momo"] },
-  { id: "h-bank", name: "VCB lương của Toàn", place: "Vietcombank", type: "BANK", scope: "PRIVATE", ownerId: DEMO_ME, aliases: ["vcb luong"] },
-  { id: "w-card", name: "Thẻ tín dụng của vợ", place: "Techcombank", type: "CREDIT_CARD", scope: "PRIVATE", ownerId: DEMO_SPOUSE, aliases: ["the tin dung", "the"] },
+  { id: "h-bank", name: "VCB của Toàn", place: "Vietcombank", type: "BANK", scope: "PRIVATE", ownerId: DEMO_ME, aliases: ["vcb luong"] },
+  { id: "w-card", name: "Thẻ tín dụng vợ", place: "Techcombank", type: "CREDIT_CARD", scope: "PRIVATE", ownerId: DEMO_SPOUSE, aliases: ["the tin dung", "the"] },
   { id: "sav", name: "Sổ tiết kiệm 12 tháng", place: "Techcombank · 5,5%/năm · đáo hạn 20/03/2027", type: "SAVINGS_DEPOSIT", scope: "SHARED" },
   { id: "gold", name: "Vàng nhẫn 9999", place: "Tiệm vàng · 3 chỉ", type: "GOLD", scope: "SHARED" },
   { id: "recv", name: "Phải thu: anh Nam", place: "Ứng hộ tiền sửa xe", type: "RECEIVABLE", scope: "SHARED" },
