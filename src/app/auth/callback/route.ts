@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/core/auth-routing";
+import { googleAvatar } from "@/lib/core/profile";
 
 /**
  * Google → Supabase → quay về đây kèm ?code= (PKCE). Đổi code lấy phiên (cookie).
@@ -17,11 +18,12 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       // Cập nhật ảnh đại diện theo Google mỗi lần đăng nhập (người dùng đổi ảnh Google thì app đổi theo)
-      const meta = data.user?.user_metadata ?? {};
-      const avatar = (meta.avatar_url ?? meta.picture) as string | undefined;
-      if (data.user && avatar?.startsWith("https://")) {
+      // (trừ khi người dùng đã tự chọn ảnh riêng)
+      const avatar = data.user ? googleAvatar(data.user.user_metadata ?? {},
+        data.user.identities?.find((i) => i.provider === "google")?.identity_data ?? null) : null;
+      if (data.user && avatar) {
         await supabase.from("family_members").update({ avatar_url: avatar })
-          .eq("user_id", data.user.id).is("left_at", null);
+          .eq("user_id", data.user.id).is("left_at", null).eq("avatar_custom", false);
       }
       return NextResponse.redirect(`${origin}${next}`);
     }

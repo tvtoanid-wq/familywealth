@@ -18,7 +18,7 @@ function colorOf(name: string): string {
 /** Ảnh đại diện tròn: ảnh Google nếu có, không thì chữ cái đầu trên nền màu. */
 export function Avatar({ name, src, size = 40 }: { name: string; src?: string | null; size?: number }) {
   const style = { width: size, height: size, fontSize: Math.round(size * 0.42) };
-  if (src && src.startsWith("https://")) {
+  if (src && (src.startsWith("https://") || src.startsWith("data:image/"))) {
     return (
       <img
         src={src}

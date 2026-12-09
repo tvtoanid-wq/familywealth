@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { redirectFor, type AppState } from "@/lib/core/auth-routing";
+import { googleAvatar, vietnameseName } from "@/lib/core/profile";
 
 export interface Membership {
   familyId: string;
@@ -11,6 +12,7 @@ export interface Membership {
   displayName: string;
   defaultAccountId: string | null;
   avatarUrl: string | null;
+  avatarCustom: boolean;
 }
 
 export interface SessionInfo {
@@ -33,7 +35,7 @@ export const getSession = cache(async (): Promise<SessionInfo | null> => {
   const [{ data: member }, { data: settings }] = await Promise.all([
     supabase
       .from("family_members")
-      .select("family_id, role, display_name, default_account_id, avatar_url, families(name)")
+      .select("family_id, role, display_name, default_account_id, avatar_url, avatar_custom, families(name)")
       .eq("user_id", user.id)
       .is("left_at", null)
       .maybeSingle(),
@@ -46,8 +48,8 @@ export const getSession = cache(async (): Promise<SessionInfo | null> => {
   return {
     userId: user.id,
     email: user.email ?? null,
-    googleName: (meta.full_name as string) ?? (meta.name as string) ?? null,
-    avatarUrl: (meta.avatar_url as string) ?? (meta.picture as string) ?? null,
+    googleName: vietnameseName(meta),
+    avatarUrl: googleAvatar(meta, user.identities?.find((i) => i.provider === "google")?.identity_data ?? null),
     membership: member
       ? {
           familyId: member.family_id as string,
@@ -55,7 +57,8 @@ export const getSession = cache(async (): Promise<SessionInfo | null> => {
           role: member.role as "ADMIN" | "MEMBER",
           displayName: member.display_name as string,
           defaultAccountId: (member.default_account_id as string | null) ?? null,
-          avatarUrl: (member.avatar_url as string | null) ?? null,
+          avatarUrl: (member.avatar_url as string | null) || null,
+          avatarCustom: Boolean(member.avatar_custom),
         }
       : null,
     onboarded: Boolean((settings?.onboarding_done as Record<string, unknown> | null)?.done),

@@ -151,3 +151,26 @@ describe("Mã mời & thành viên", () => {
       .rejects.toThrow(/permission denied/);
   });
 });
+
+describe("Ảnh đại diện (0006)", () => {
+  it("AVA-01: lưu được ảnh tự chọn dạng data URL JPEG; tự cập nhật hồ sơ của mình", async () => {
+    const tiny = "data:image/jpeg;base64," + "A".repeat(100);
+    await q(A1, "update public.family_members set avatar_url = $1, avatar_custom = true where user_id = $2 and left_at is null", [tiny, A1]);
+    const r = await q<{ avatar_url: string; avatar_custom: boolean }>(A1, "select avatar_url, avatar_custom from public.family_members where user_id = $1 and left_at is null", [A1]);
+    expect(r[0]).toEqual({ avatar_url: tiny, avatar_custom: true });
+  });
+
+  it("AVA-02: từ chối link http, javascript:, SVG và ảnh quá lớn", async () => {
+    for (const bad of ["http://x.com/a.png", "javascript:alert(1)", "data:image/svg+xml;base64,AAAA",
+      "data:image/jpeg;base64," + "A".repeat(60_001)]) {
+      await expect(q(A1, "update public.family_members set avatar_url = $1 where user_id = $2 and left_at is null", [bad, A1]))
+        .rejects.toThrow(/family_members_avatar_ck/);
+    }
+  });
+
+  it("AVA-03: người nhà B không sửa được ảnh của người nhà A", async () => {
+    await q(B1, "update public.family_members set avatar_url = null where user_id = $1", [A1]);
+    const r = await q<{ avatar_url: string | null }>(A1, "select avatar_url from public.family_members where user_id = $1 and left_at is null", [A1]);
+    expect(r[0].avatar_url).not.toBeNull();
+  });
+});

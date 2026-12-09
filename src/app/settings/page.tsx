@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ChevronLeft, LogOut, ShieldAlert } from "lucide-react";
 import { guardPage } from "@/lib/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { Card, Page } from "@/components/ui";
+import { Page } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { InvitePanel, LeaveFamily } from "./SettingsClient";
+import { ProfileEditor } from "./ProfileEditor";
 
 export const metadata: Metadata = { title: "Cài đặt" };
 
@@ -31,14 +32,13 @@ export default async function SettingsPage() {
       title="Cài đặt"
       back={<Link href="/" aria-label="Quay lại" className="-ml-2 p-2"><ChevronLeft className="size-6" /></Link>}
     >
-      <Card className="flex items-center gap-4">
-        <Avatar name={m?.displayName ?? s.googleName ?? "?"} src={m?.avatarUrl ?? s.avatarUrl} size={56} />
-        <div className="min-w-0">
-          <p className="truncate font-medium">{m?.displayName ?? s.googleName}</p>
-          <p className="truncate text-sm text-muted">{s.email}</p>
-          <p className="text-xs text-muted">Ảnh lấy từ tài khoản Google</p>
-        </div>
-      </Card>
+      <ProfileEditor
+        name={m?.displayName ?? s.googleName ?? "Bạn"}
+        email={s.email}
+        avatar={m?.avatarUrl || s.avatarUrl}
+        custom={Boolean(m?.avatarCustom)}
+        hasGooglePhoto={Boolean(s.avatarUrl)}
+      />
 
       {m && (
         <section className="space-y-2">
@@ -47,7 +47,7 @@ export default async function SettingsPage() {
             {(members ?? []).map((x) => (
               <li key={x.user_id as string} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="flex min-w-0 items-center gap-3">
-                  <Avatar name={x.display_name as string} src={x.avatar_url as string | null} size={36} />
+                  <Avatar name={x.display_name as string} src={(x.avatar_url as string | null) || (x.user_id === s.userId ? s.avatarUrl : null)} size={36} />
                   <span className="truncate font-medium">{x.display_name as string}{x.user_id === s.userId && " (bạn)"}</span>
                 </span>
                 <span className="text-sm text-muted">{x.role === "ADMIN" ? "Quản lý" : "Thành viên"}</span>

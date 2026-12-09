@@ -21,7 +21,7 @@ export default async function Home() {
           <h1 className="text-xl font-semibold">Chào {m.displayName}</h1>
         </div>
         <Link href="/settings" aria-label="Cài đặt" className="rounded-full active:opacity-80">
-          <Avatar name={m.displayName} src={m.avatarUrl ?? s.avatarUrl} size={44} />
+          <Avatar name={m.displayName} src={m.avatarUrl || s.avatarUrl} size={44} />
         </Link>
       </header>
       <Card className="text-center">
