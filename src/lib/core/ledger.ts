@@ -148,6 +148,8 @@ export interface FlowSummary {
   netIncome: number;
   /** Chi theo danh mục, đã trừ hoàn tiền. */
   byCategory: Record<string, number>;
+  /** Thu theo danh mục; khoản nộp quỹ chung/chi hộ cả nhà ghi vào khóa "dong-gop". */
+  incomeByCategory: Record<string, number>;
   /** Lãi/lỗ đầu tư (không tính vào Thu/Chi). */
   investmentIncome: number;
   investmentExpense: number;
@@ -176,7 +178,7 @@ export function summarizeFlow(accounts: readonly LedgerAccount[], allTxs: readon
   const byId = new Map(txs.map((t) => [t.id, t]));
   const out: FlowSummary = {
     income: 0, expense: 0, saving: 0, savingRate: null, contributions: {}, contributionTotal: 0, withdrawals: 0,
-    netIncome: 0, byCategory: {}, investmentIncome: 0, investmentExpense: 0, adjustments: 0,
+    netIncome: 0, byCategory: {}, incomeByCategory: {}, investmentIncome: 0, investmentExpense: 0, adjustments: 0,
   };
   const family = opts.mode === "FAMILY";
   const mine = (a?: LedgerAccount) => !!a && a.scope === "PRIVATE" && a.ownerId === opts.viewerId;
@@ -202,7 +204,7 @@ export function summarizeFlow(accounts: readonly LedgerAccount[], allTxs: readon
         const counts = family ? to?.scope === "SHARED" : mine(to);
         if (!counts) break;
         if (t.isInvestment) out.investmentIncome += t.amount;
-        else out.income += t.amount;
+        else { out.income += t.amount; addTo(out.incomeByCategory, t.categoryKey ?? "thu-khac", t.amount); }
         break;
       }
       case "EXPENSE": {
@@ -212,6 +214,7 @@ export function summarizeFlow(accounts: readonly LedgerAccount[], allTxs: readon
         if (t.isInvestment) { out.investmentExpense += t.amount; break; }
         expenseLines(t, 1);
         if (famPrivate) {
+          addTo(out.incomeByCategory, "dong-gop", t.amount);
           out.income += t.amount; // vừa là chi của gia đình, vừa là đóng góp của người trả (PLAN 5.5)
           const who = t.memberId ?? from?.ownerId ?? "unknown";
           addTo(out.contributions, who, t.amount);
@@ -231,6 +234,7 @@ export function summarizeFlow(accounts: readonly LedgerAccount[], allTxs: readon
         out.expense -= t.amount;
         if (famPrivate) {
           out.income -= t.amount;
+          addTo(out.incomeByCategory, "dong-gop", -t.amount);
           const who = orig?.memberId ?? origFrom?.ownerId ?? "unknown";
           addTo(out.contributions, who, -t.amount);
           out.contributionTotal -= t.amount;
@@ -241,6 +245,7 @@ export function summarizeFlow(accounts: readonly LedgerAccount[], allTxs: readon
         if (from?.scope === "PRIVATE" && to?.scope === "SHARED") {
           const who = t.memberId ?? from.ownerId ?? "unknown";
           if (family) {
+            addTo(out.incomeByCategory, "dong-gop", t.amount);
             out.income += t.amount; // "Đóng góp quỹ chung" là thu nhập của gia đình
             addTo(out.contributions, who, t.amount);
             out.contributionTotal += t.amount;

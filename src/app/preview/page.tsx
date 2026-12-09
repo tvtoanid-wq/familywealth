@@ -5,6 +5,7 @@ import { Money } from "@/components/app/Privacy";
 import { JarCard, SectionTitle, TxRow, fmtDay } from "@/components/app/parts";
 import { buildDemoView, DEMO_TODAY } from "@/lib/mock/demo";
 import { formatPercent } from "@/lib/core/money";
+import { YearCharts } from "@/components/app/YearCharts";
 import { diffDays } from "@/lib/core/ymd";
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -48,6 +49,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           {v.budget.alerts.map((j) => <JarCard key={j.code} j={j} compact />)}
         </section>
       )}
+
+      <YearCharts data={v.year} year={2026} showJars={!mine} />
 
       <section>
         <SectionTitle>Sắp đến hạn (7 ngày)</SectionTitle>

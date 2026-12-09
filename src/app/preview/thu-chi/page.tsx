@@ -14,7 +14,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
   const mine = (await searchParams).m === "mine";
   const v = buildDemoView(mine ? "MINE" : "FAMILY");
   const visibleIds = new Set(v.visible.map((a) => a.id));
-  const list = v.recent.filter((t) => (t.fromAccountId && visibleIds.has(t.fromAccountId)) || (t.toAccountId && visibleIds.has(t.toAccountId)));
+  const list = v.recent.filter((t) => t.occurredOn >= "2026-11-01").filter((t) => (t.fromAccountId && visibleIds.has(t.fromAccountId)) || (t.toAccountId && visibleIds.has(t.toAccountId)));
   const groups = new Map<string, typeof list>();
   for (const t of list) groups.set(t.occurredOn, [...(groups.get(t.occurredOn) ?? []), t]);
   return (

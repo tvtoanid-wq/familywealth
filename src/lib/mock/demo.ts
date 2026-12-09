@@ -4,6 +4,7 @@
  */
 import { computeBalances, computeNetWorth, liquidBalance, summarizeFlow, visibleAccounts, type LedgerAccount, type LedgerTx, type ViewMode } from "@/lib/core/ledger";
 import { buildBudgetView } from "@/lib/core/budget-view";
+import { buildYearSeries } from "@/lib/core/reports";
 import { holdingValue } from "@/lib/core/valuation";
 import { computeHealth } from "@/lib/core/health";
 import { buildMonthClosing } from "@/lib/core/closing";
@@ -32,15 +33,43 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { id: "loan", name: "Vay mua xe", place: "VPBank · trả đều 36 tháng", type: "LOAN", scope: "SHARED" },
 ];
 
-const A = (id: string, to: string, amount: number, on = "2026-10-01"): LedgerTx => ({ id, type: "ADJUSTMENT", occurredOn: on, amount, toAccountId: to });
+const A = (id: string, to: string, amount: number, on = "2026-01-01"): LedgerTx => ({ id, type: "ADJUSTMENT", occurredOn: on, amount, toAccountId: to });
 const I = (id: string, on: string, amount: number, to: string, cat: string, who = DEMO_ME, extra: Partial<LedgerTx> = {}): LedgerTx =>
   ({ id, type: "INCOME", occurredOn: on, amount, toAccountId: to, categoryKey: cat, memberId: who, ...extra });
 const E = (id: string, on: string, amount: number, from: string, cat: string, who = DEMO_ME, extra: Partial<LedgerTx> = {}): LedgerTx =>
   ({ id, type: "EXPENSE", occurredOn: on, amount, fromAccountId: from, categoryKey: cat, memberId: who, ...extra });
 
+
+/** Giao dịch giả T1–T10 sinh theo công thức cố định (để biểu đồ năm có dữ liệu). */
+function syntheticMonths(): LedgerTx[] {
+  const out: LedgerTx[] = [];
+  for (let m = 1; m <= 10; m++) {
+    const mm = String(m).padStart(2, "0"), d = (day: number) => `2026-${mm}-${String(day).padStart(2, "0")}`;
+    const id = (k: string) => `s${mm}-${k}`;
+    out.push(I(id("l1"), d(5), 25_000_000, "h-bank", "luong"));
+    out.push({ id: id("t"), type: "TRANSFER", occurredOn: d(6), amount: 15_000_000, fromAccountId: "h-bank", toAccountId: "fund", memberId: DEMO_ME });
+    out.push(I(id("l2"), d(10), 12_000_000, "fund", "luong", DEMO_SPOUSE));
+    if (m === 2) out.push(I(id("b"), d(20), 20_000_000, "fund", "thuong", DEMO_SPOUSE));
+    if (m === 6) out.push(I(id("b"), d(25), 5_000_000, "fund", "thuong", DEMO_ME));
+    out.push(E(id("cho"), d(12), 6_500_000 + (m % 4) * 600_000, "fund", "cho"));
+    out.push(E(id("dien"), d(15), 650_000 + (m % 5) * 90_000, "fund", "dien"));
+    out.push(E(id("xang"), d(18), 1_300_000 + (m % 3) * 150_000, "fund", "xang"));
+    if (m !== 7 && m !== 8) out.push(E(id("hp"), d(20), 3_000_000, "fund", "hoc-phi", DEMO_SPOUSE));
+    out.push(E(id("an"), d(22), 1_600_000 + (m % 4) * 350_000, "momo", "an-ngoai", DEMO_SPOUSE));
+    out.push(E(id("qa"), d(24), 700_000 + (m % 6) * 380_000, "fund", "quan-ao", DEMO_SPOUSE));
+    out.push(E(id("lv"), d(5), 800_000, "fund", "lai-vay"));
+    if (m === 3) out.push(E(id("ms"), d(28), 6_500_000, "fund", "mua-sam-lon"));
+    if (m === 7) out.push(E(id("dl"), d(14), 8_000_000, "fund", "du-lich"));
+    if (m === 9) out.push(E(id("hh"), d(9), 2_000_000, "fund", "hieu-hi"));
+    out.push(I(id("top"), d(1), 3_000_000, "momo", "thu-khac", DEMO_SPOUSE));
+  }
+  return out;
+}
+
 export const DEMO_TXS: LedgerTx[] = [
+  ...syntheticMonths(),
   A("o1", "cash", 2_000_000), A("o2", "fund", 30_000_000), A("o3", "momo", 800_000), A("o4", "h-bank", 6_000_000),
-  A("o5", "sav", 100_000_000), A("o6", "gold", 24_000_000), { id: "o7", type: "ADJUSTMENT", occurredOn: "2026-10-01", amount: 90_000_000, fromAccountId: "loan" },
+  A("o5", "sav", 100_000_000), A("o6", "gold", 24_000_000), { id: "o7", type: "ADJUSTMENT", occurredOn: "2026-01-01", amount: 90_000_000, fromAccountId: "loan" },
   { ...A("o8", "recv", 1_000_000), type: "REIMBURSEMENT", fromAccountId: "cash" } as LedgerTx,
   // Tháng 11
   I("n1", "2026-11-05", 25_000_000, "h-bank", "luong"),
@@ -88,14 +117,6 @@ export const DEMO_UPCOMING = [
 
 export const DEMO_LOAN = buildLoanSchedule({ principal: 90_000_000, annualRatePct: 9.5, months: 36, method: "ANNUITY", startOn: "2025-11-13" });
 
-/** Số liệu 6 tháng, tháng 7–10 là số giả cố định (chưa có giao dịch thật trong bản mẫu). */
-export const DEMO_MONTHLY = [
-  { m: "T7", thu: 36_000_000, chi: 27_500_000, ts: 62_000_000 },
-  { m: "T8", thu: 37_000_000, chi: 26_000_000, ts: 66_000_000 },
-  { m: "T9", thu: 37_000_000, chi: 29_400_000, ts: 70_500_000 },
-  { m: "T10", thu: 37_500_000, chi: 25_800_000, ts: 74_500_000 },
-];
-
 export function nameOfCategory(key?: string | null): string {
   if (!key) return "Chưa phân loại";
   const extra: Record<string, string> = { "lai-lo-dau-tu": "Lãi/lỗ đầu tư", "chenh-lech-doi-soat": "Chênh lệch đối soát" };
@@ -127,6 +148,10 @@ export function buildDemoView(mode: ViewMode) {
     monthsLeft: monthsLeft(DEMO_TODAY, g.deadline),
   }));
   const recent = [...DEMO_TXS].filter((t) => t.type !== "ADJUSTMENT" && !t.id.startsWith("o")).sort((a, b) => (a.occurredOn < b.occurredOn ? 1 : a.occurredOn > b.occurredOn ? -1 : b.id.localeCompare(a.id)));
-  const monthly = [...DEMO_MONTHLY, { m: "T11", thu: novFlow.income, chi: novFlow.expense, ts: nov.netWorth.net }, { m: "T12", thu: flow.income, chi: flow.expense, ts: nw.net }];
-  return { visible, balances, valuations, nw, flow, novFlow, nov, budget, health, goals, recent, monthly, deltaNw: nw.net - nov.netWorth.net, upcoming: DEMO_UPCOMING.filter((u) => u.dueOn <= addDays(DEMO_TODAY, 7)) };
+  const year = buildYearSeries(DEMO_ACCOUNTS, DEMO_TXS, 2026, mode, DEMO_ME);
+  const monthly = year.slice(6).map((p) => ({
+    m: p.label, thu: p.income, chi: p.expense,
+    ts: p.month === 12 ? nw.net : buildMonthClosing(visible, DEMO_TXS, `2026-${String(p.month).padStart(2, "0")}`, valuations).netWorth.net,
+  }));
+  return { visible, balances, valuations, nw, flow, novFlow, nov, budget, health, goals, recent, monthly, year, deltaNw: nw.net - nov.netWorth.net, upcoming: DEMO_UPCOMING.filter((u) => u.dueOn <= addDays(DEMO_TODAY, 7)) };
 }

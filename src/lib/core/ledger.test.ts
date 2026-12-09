@@ -309,3 +309,30 @@ describe("Tài sản ròng & thanh khoản", () => {
     expect(Object.values(b.money).every((v) => v === 0)).toBe(true);
   });
 });
+
+import { buildYearSeries } from "./reports";
+describe("Chuỗi số liệu theo tháng (biểu đồ Tổng quan)", () => {
+  const acc: LedgerAccount[] = [A("fund", "BANK"), A("h", "BANK", "PRIVATE", "chong")];
+  const txs: LedgerTx[] = [
+    T({ id: "1", type: "INCOME", amount: 12e6, toAccountId: "fund", categoryKey: "luong", occurredOn: "2026-01-10" }),
+    T({ id: "2", type: "INCOME", amount: 5e6, toAccountId: "fund", categoryKey: "thuong", occurredOn: "2026-01-12" }),
+    T({ id: "3", type: "INCOME", amount: 1e6, toAccountId: "fund", categoryKey: "cashback", occurredOn: "2026-01-13" }),
+    T({ id: "4", type: "TRANSFER", amount: 15e6, fromAccountId: "h", toAccountId: "fund", memberId: "chong", occurredOn: "2026-01-14" }),
+    T({ id: "5", type: "EXPENSE", amount: 2e6, fromAccountId: "fund", categoryKey: "cho", occurredOn: "2026-02-03" }),
+    T({ id: "6", type: "EXPENSE", amount: 1e6, fromAccountId: "h", categoryKey: "dien", isFamilyExpense: true, memberId: "chong", occurredOn: "2026-02-04" }),
+    T({ id: "7", type: "REFUND", amount: 1e6, toAccountId: "h", refundOfTxId: "6", occurredOn: "2026-02-05" }),
+  ];
+  it("12 tháng, chia thu theo loại và chi theo Lọ", () => {
+    const y = buildYearSeries(acc, txs, 2026, "FAMILY");
+    expect(y).toHaveLength(12);
+    expect(y[0]).toMatchObject({ label: "T1", income: 33e6, expense: 0 });
+    expect(y[0].incomeByGroup).toEqual({ SALARY: 12e6, BONUS: 5e6, CONTRIB: 15e6, OTHER: 1e6 });
+    expect(y[1].expense).toBe(2e6); expect(y[1].byJar.NEC).toBe(2e6);
+    expect(y[1].incomeByGroup.CONTRIB).toBe(0); // chi hộ cả nhà đã được hoàn lại
+    expect(y[11].income).toBe(0);
+  });
+  it("chế độ 'Của tôi' không có số liệu Lọ", () => {
+    const y = buildYearSeries(acc, txs, 2026, "MINE", "chong");
+    expect(y[1].byJar.NEC).toBe(0); expect(y[1].expense).toBe(0);
+  });
+});
