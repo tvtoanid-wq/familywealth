@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { parseQuickAdd, type QuickAddAccount, type QuickAddKind } from "@/lib/core/quickadd/parser";
@@ -94,6 +95,13 @@ export function QuickAddSheet({ onClose, today, accounts, handlers }: { onClose:
         <input autoFocus autoComplete="off" autoCorrect="off" name="quick-add-demo" enterKeyHint="done" value={text}
           onChange={(e) => { setText(e.target.value); setMsg(null); setConfirmed(false); setOv({}); }} placeholder="VD: đi chợ 250k"
           className="min-h-12 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-brand" aria-label="Câu nhập nhanh" />
+        {accounts.length === 0 && (
+          <div role="alert" className="mt-3 rounded-xl border border-warning/50 bg-warning/15 p-3 text-sm">
+            <p className="font-medium">Chưa có ví nào để ghi giao dịch.</p>
+            <p className="mt-1 text-muted">Hãy thêm ít nhất một ví (tiền mặt, ngân hàng…) trước.</p>
+            <Link href="/tai-khoan/them" onClick={onClose} className="mt-2 inline-grid min-h-11 place-items-center rounded-lg bg-brand px-4 font-medium text-white">Thêm ví đầu tiên</Link>
+          </div>
+        )}
         {!r && (
           <div className="mt-3 flex flex-wrap gap-2">
             {EXAMPLES.map((ex) => (
