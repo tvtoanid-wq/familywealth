@@ -2,16 +2,10 @@
  * DỮ LIỆU GIẢ cho Phase 4a — chỉ để Anh Toàn duyệt giao diện. Không đọc/ghi CSDL.
  * Mọi con số hiển thị đều tính bằng chính logic lõi của Phase 3 (không gõ tay), nên màn hình phản ánh đúng công thức.
  */
-import { computeBalances, computeNetWorth, liquidBalance, summarizeFlow, visibleAccounts, type LedgerAccount, type LedgerTx, type ViewMode } from "@/lib/core/ledger";
-import { buildBudgetView } from "@/lib/core/budget-view";
-import { buildYearSeries } from "@/lib/core/reports";
+import { computeBalances, type LedgerAccount, type LedgerTx, type ViewMode } from "@/lib/core/ledger";
+import { buildView, type View, type ViewInput } from "@/lib/core/view";
 import { holdingValue } from "@/lib/core/valuation";
-import { computeHealth } from "@/lib/core/health";
-import { buildMonthClosing } from "@/lib/core/closing";
-import { calendarMonth } from "@/lib/core/periods";
-import { goalStatus, monthlyNeed, monthsLeft } from "@/lib/core/goals";
-import { buildLoanSchedule, nextInstallment } from "@/lib/core/loans";
-import { addDays } from "@/lib/core/ymd";
+import { buildLoanSchedule } from "@/lib/core/loans";
 import { DEFAULT_CATEGORIES } from "@/lib/core/quickadd/keywords";
 import type { QuickAddAccount } from "@/lib/core/quickadd/parser";
 
@@ -33,7 +27,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { id: "loan", name: "Vay mua xe", place: "VPBank · trả đều 36 tháng", type: "LOAN", scope: "SHARED" },
 ];
 
-const A = (id: string, to: string, amount: number, on = "2026-01-01"): LedgerTx => ({ id, type: "ADJUSTMENT", occurredOn: on, amount, toAccountId: to });
+const A = (id: string, to: string, amount: number, on = "2026-01-01"): LedgerTx => ({ id, type: "ADJUSTMENT", occurredOn: on, amount, toAccountId: to, categoryKey: "OPENING" });
 const I = (id: string, on: string, amount: number, to: string, cat: string, who = DEMO_ME, extra: Partial<LedgerTx> = {}): LedgerTx =>
   ({ id, type: "INCOME", occurredOn: on, amount, toAccountId: to, categoryKey: cat, memberId: who, ...extra });
 const E = (id: string, on: string, amount: number, from: string, cat: string, who = DEMO_ME, extra: Partial<LedgerTx> = {}): LedgerTx =>
@@ -69,7 +63,7 @@ function syntheticMonths(): LedgerTx[] {
 export const DEMO_TXS: LedgerTx[] = [
   ...syntheticMonths(),
   A("o1", "cash", 2_000_000), A("o2", "fund", 30_000_000), A("o3", "momo", 800_000), A("o4", "h-bank", 6_000_000),
-  A("o5", "sav", 100_000_000), A("o6", "gold", 24_000_000), { id: "o7", type: "ADJUSTMENT", occurredOn: "2026-01-01", amount: 90_000_000, fromAccountId: "loan" },
+  A("o5", "sav", 100_000_000), A("o6", "gold", 24_000_000), { id: "o7", type: "ADJUSTMENT", occurredOn: "2026-01-01", amount: 90_000_000, fromAccountId: "loan", categoryKey: "OPENING" },
   { ...A("o8", "recv", 1_000_000), type: "REIMBURSEMENT", fromAccountId: "cash" } as LedgerTx,
   // Tháng 11
   I("n1", "2026-11-05", 25_000_000, "h-bank", "luong"),
@@ -127,31 +121,23 @@ export function quickAddAccounts(): QuickAddAccount[] {
   return DEMO_ACCOUNTS.map((a) => ({ id: a.id, name: a.name, aliases: a.aliases, type: a.type }));
 }
 
-export function buildDemoView(mode: ViewMode) {
-  const visible = visibleAccounts(DEMO_ACCOUNTS, mode, DEMO_ME) as DemoAccount[];
+export function demoInput(mode: ViewMode): ViewInput {
   const balances = computeBalances(DEMO_ACCOUNTS, DEMO_TXS);
-  const goldValue = holdingValue(balances.quantity.gold || 3, DEMO_GOLD_PRICE_PER_CHI);
-  const valuations = { gold: goldValue };
-  const nw = computeNetWorth(visible, balances, valuations);
-  const decNow = calendarMonth(2026, 12);
-  const flow = summarizeFlow(DEMO_ACCOUNTS, DEMO_TXS, { from: decNow.start, to: decNow.end, mode, viewerId: DEMO_ME });
-  const nov = buildMonthClosing(visible, DEMO_TXS, "2026-11", valuations);
-  const novM = calendarMonth(2026, 11);
-  const novFlow = summarizeFlow(DEMO_ACCOUNTS, DEMO_TXS, { from: novM.start, to: novM.end, mode, viewerId: DEMO_ME });
-  const budget = buildBudgetView(DEMO_ACCOUNTS, DEMO_TXS, DEMO_BILLS, DEMO_TODAY, 1, mode === "FAMILY" ? 37_000_000 : 37_000_000);
-  const health = computeHealth({
-    liquid: liquidBalance(visible, balances), avgMonthlyExpense: Math.max(novFlow.expense, 1), income: flow.income || novFlow.income,
-    saving: flow.saving || novFlow.saving, monthlyDebtPayment: nextInstallment(DEMO_LOAN, 12)?.payment ?? 0, monthsOfData: 4,
-  });
-  const goals = DEMO_GOALS.map((g) => ({
-    ...g, status: goalStatus({ ...g, today: DEMO_TODAY }), need: monthlyNeed(g.target, g.current, monthsLeft(DEMO_TODAY, g.deadline)),
-    monthsLeft: monthsLeft(DEMO_TODAY, g.deadline),
-  }));
-  const recent = [...DEMO_TXS].filter((t) => t.type !== "ADJUSTMENT" && !t.id.startsWith("o")).sort((a, b) => (a.occurredOn < b.occurredOn ? 1 : a.occurredOn > b.occurredOn ? -1 : b.id.localeCompare(a.id)));
-  const year = buildYearSeries(DEMO_ACCOUNTS, DEMO_TXS, 2026, mode, DEMO_ME);
-  const monthly = year.slice(6).map((p) => ({
-    m: p.label, thu: p.income, chi: p.expense,
-    ts: p.month === 12 ? nw.net : buildMonthClosing(visible, DEMO_TXS, `2026-${String(p.month).padStart(2, "0")}`, valuations).netWorth.net,
-  }));
-  return { visible, balances, valuations, nw, flow, novFlow, nov, budget, health, goals, recent, monthly, year, deltaNw: nw.net - nov.netWorth.net, upcoming: DEMO_UPCOMING.filter((u) => u.dueOn <= addDays(DEMO_TODAY, 7)) };
+  return {
+    today: DEMO_TODAY, mode, viewerId: DEMO_ME, accounts: DEMO_ACCOUNTS, balances, txs: DEMO_TXS,
+    valuations: { gold: holdingValue(balances.quantity.gold || 3, DEMO_GOLD_PRICE_PER_CHI) },
+    bills: DEMO_BILLS, goals: DEMO_GOALS, events: [{ id: DEMO_EVENT.id, name: DEMO_EVENT.name, budget: DEMO_EVENT.budget, from: DEMO_EVENT.from, to: DEMO_EVENT.to, saved: DEMO_EVENT.saved }],
+    loans: [{ accountId: "loan", principal: 90_000_000, annualRatePct: 9.5, months: 36, method: "ANNUITY", startOn: "2025-11-13", paidPeriods: 12 }],
+    extraUpcoming: [{ label: "Thanh toán thẻ tín dụng", dueOn: "2026-12-12", amount: 3_100_000 }],
+    budgetStartDay: 1, plannedIncome: 37_000_000, monthsOfData: 4,
+  };
 }
+
+export function buildDemoView(mode: ViewMode): View {
+  return buildView(demoInput(mode));
+}
+
+export const demoNames = {
+  accounts: Object.fromEntries(DEMO_ACCOUNTS.map((a) => [a.id, a.name])),
+  categories: Object.fromEntries([...DEFAULT_CATEGORIES.map((c) => [c.key, c.name]), ["lai-lo-dau-tu", "Lãi/lỗ đầu tư"], ["chenh-lech-doi-soat", "Chênh lệch đối soát"]]),
+};

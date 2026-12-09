@@ -10,7 +10,7 @@ export default async function PreviewLayout({ children }: { children: React.Reac
   const s = readPublicEnv() ? await guardPage("/preview") : null;
   const m = s?.membership;
   return (
-    <Shell name={m?.displayName ?? "Bạn"} avatar={m?.avatarUrl || s?.avatarUrl || null} today={DEMO_TODAY} accounts={quickAddAccounts()}>
+    <Shell name={m?.displayName ?? "Bạn"} avatar={m?.avatarUrl || s?.avatarUrl || null} today={DEMO_TODAY} accounts={quickAddAccounts()} base="/preview" demo>
       {children}
     </Shell>
   );

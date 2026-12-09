@@ -190,3 +190,16 @@ Ca bổ sung của Phase 3 (chỉ thêm, không sửa ca cũ):
 | CLOSE-02 | Chốt tháng chưa kết thúc / đã chốt / tháng trước chưa chốt | Từ chối với lý do tương ứng |
 | CLOSE-03 | Ảnh chụp tài sản cuối tháng | Chỉ tính giao dịch đến hết tháng đó |
 | REC-01 | Đối soát số dư thực tế khớp / lệch | Khớp: không tạo giao dịch; lệch: ADJUSTMENT đúng chiều |
+
+## 13. Phase 4b — dữ liệu thật, offline, PIN (tests/db/transactions.test.ts, tests/unit/{offline-queue,pin,view}.test.ts)
+| Mã | Tình huống | Kỳ vọng |
+|---|---|---|
+| TX-17 | Chi tách hóa đơn 2 danh mục, tổng lệch | Lưu được khi đủ tổng; lệch → bị từ chối |
+| TX-18 | Gửi lại cùng `client_id` | Trả cùng id, chỉ 1 bản ghi |
+| TX-19 | Xóa mềm giao dịch | Số dư hoàn lại, có nhật ký; người nhà khác không xóa được |
+| QA-20 | Ghi nhớ thói quen theo từ khóa | Lần sau gợi ý đúng ví/danh mục, đếm số lần |
+| OFF-01..04 | Hàng đợi offline: trùng, dữ liệu hỏng, gửi từng phần, giới hạn 200 | Đúng thứ tự, không sập, dừng khi mất mạng |
+| PIN-01..05 | Băm/so khớp PIN, muối khác, độ dài, khóa lại sau N phút, chờ sau sai nhiều | Không lưu PIN gốc; đúng ngưỡng |
+| VIEW-01..06 | Dựng bức tranh: TK ẩn, chi cả nhà của người kia, số dư cuối tháng trước, bỏ số dư đầu kỳ, xóa mềm, 12 tháng | Đúng theo D-103/D-104 |
+| LOAD-* | 14 truy vấn của bộ nạp dữ liệu chạy được trên lược đồ thật | Không lỗi cột |
+

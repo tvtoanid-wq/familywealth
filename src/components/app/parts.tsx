@@ -1,9 +1,6 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Undo2 } from "lucide-react";
 import { Card } from "@/components/ui";
 import { Money } from "./Privacy";
-import { DEMO_ACCOUNTS, nameOfCategory } from "@/lib/mock/demo";
-import type { LedgerTx } from "@/lib/core/ledger";
 import type { JarColor, JarStatus } from "@/lib/core/jars";
 
 export const fmtDay = (ymd: string) => ymd.slice(8) + "/" + ymd.slice(5, 7);
@@ -17,27 +14,9 @@ export function SectionTitle({ children, href, action }: { children: React.React
   );
 }
 
-const accName = (id?: string | null) => DEMO_ACCOUNTS.find((a) => a.id === id)?.name ?? "";
+export type { TxNames as Names } from "./TxItem";
 
-/** Một dòng giao dịch: dấu +/− và biểu tượng đi kèm màu (không dùng màu làm tín hiệu duy nhất). */
-export function TxRow({ t }: { t: LedgerTx }) {
-  const inflow = t.type === "INCOME" || t.type === "REFUND";
-  const outflow = t.type === "EXPENSE";
-  const Icon = inflow ? (t.type === "REFUND" ? Undo2 : ArrowDownLeft) : outflow ? ArrowUpRight : ArrowLeftRight;
-  const title = t.type === "TRANSFER" ? "Chuyển khoản" : t.type === "REIMBURSEMENT" ? "Chi hộ" : nameOfCategory(t.categoryKey);
-  const sub = t.type === "TRANSFER" || t.type === "REIMBURSEMENT" ? `${accName(t.fromAccountId)} → ${accName(t.toAccountId)}` : accName(t.fromAccountId || t.toAccountId);
-  const tone = inflow ? "text-income" : outflow ? "text-expense" : "text-brand";
-  return (
-    <li className="flex min-h-14 items-center gap-3 py-2">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-full bg-bg ${tone}`}><Icon size={20} aria-hidden /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}{t.eventId ? " · Tết" : ""}</span>
-        <span className="block truncate text-[13px] text-muted">{sub}</span>
-      </span>
-      <Money amount={inflow ? t.amount : outflow ? -t.amount : t.amount} signed={inflow || outflow} className={`shrink-0 font-semibold ${tone}`} />
-    </li>
-  );
-}
+export { TxRow } from "./TxItem";
 
 const JAR_TONE: Record<JarColor, { bar: string; label: string }> = {
   GREEN: { bar: "bg-income", label: "Ổn" },

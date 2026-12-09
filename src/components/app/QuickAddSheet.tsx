@@ -1,37 +1,92 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { X } from "lucide-react";
-import { parseQuickAdd, type QuickAddAccount } from "@/lib/core/quickadd/parser";
+import { parseQuickAdd, type QuickAddAccount, type QuickAddKind } from "@/lib/core/quickadd/parser";
+import type { CategoryDef } from "@/lib/core/quickadd/keywords";
 import { formatVnd } from "@/lib/core/money";
+import { enqueue } from "@/lib/offline-queue";
+import type { SaveTxInput, TxResult } from "@/app/tx-actions";
 import { Button } from "@/components/ui";
 
-const KIND: Record<string, string> = { INCOME: "Thu nhập", EXPENSE: "Chi tiêu", TRANSFER: "Chuyển khoản", REIMBURSEMENT: "Chi hộ (phải thu)", REFUND: "Hoàn tiền" };
+/** Thứ Shell truyền xuống khi dùng dữ liệu thật. Không có = bản mẫu (/preview), không lưu. */
+export interface QuickAddHandlers {
+  categories: CategoryDef[];
+  memory: Record<string, { accountId: string }>;
+  defaultAccountId: string | null;
+  privateAccountIds: string[];
+  save: (i: SaveTxInput) => Promise<TxResult>;
+  onSaved?: () => void;
+}
+
+const KIND: Record<QuickAddKind, string> = { INCOME: "Thu nhập", EXPENSE: "Chi tiêu", TRANSFER: "Chuyển khoản", REIMBURSEMENT: "Chi hộ (phải thu)", REFUND: "Hoàn tiền" };
 const EXAMPLES = ["đi chợ 250k", "điện nước 1tr25", "hôm qua ăn phở 50k", "lương tháng 12 25tr", "chuyển vcb sang momo 2tr"];
+const sel = "min-h-11 w-full rounded-xl border border-border bg-card px-2 text-[15px] outline-none focus:border-brand";
 
-export function QuickAddSheet({ onClose, today, accounts }: { onClose: () => void; today: string; accounts: QuickAddAccount[] }) {
+export function QuickAddSheet({ onClose, today, accounts, handlers }: { onClose: () => void; today: string; accounts: QuickAddAccount[]; handlers?: QuickAddHandlers }) {
   const [text, setText] = useState("");
-  const [saved, setSaved] = useState<string | null>(null);
-  const r = useMemo(() => (text.trim() ? parseQuickAdd(text, { today, accounts }) : null), [text, today, accounts]);
-  const accName = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? null;
+  const [msg, setMsg] = useState<{ tone: "ok" | "warn" | "err"; text: string } | null>(null);
+  const [ov, setOv] = useState<{ kind?: QuickAddKind; account?: string; from?: string; to?: string; category?: string; date?: string; family?: boolean }>({});
+  const [confirmed, setConfirmed] = useState(false);
+  const [clientId, setClientId] = useState(() => crypto.randomUUID());
+  const [pending, start] = useTransition();
+  const cats = handlers?.categories;
+  const r = useMemo(() => (text.trim() ? parseQuickAdd(text, { today, accounts, categories: cats, memory: handlers?.memory }) : null), [text, today, accounts, cats, handlers?.memory]);
 
-  const rows: [string, string][] = r ? [
-    ["Loại", KIND[r.kind]],
-    ["Số tiền", r.amount === null ? "Chưa nhập" : formatVnd(r.amount)],
-    ["Danh mục", r.categoryName ?? "Chưa chọn"],
-    ["Ngày", r.date.split("-").reverse().join("/")],
-    ...(r.kind === "TRANSFER" ? [["Từ → Đến", `${accName(r.fromAccountId) ?? "?"} → ${accName(r.toAccountId) ?? "?"}`] as [string, string]]
-      : [["Ví", accName(r.accountId) ?? accName(r.suggestedAccountId) ?? "Chọn ví"] as [string, string]]),
-    ...(r.counterparty ? [["Người nợ", r.counterparty] as [string, string]] : []),
-  ] : [];
+  const kind = ov.kind ?? r?.kind ?? "EXPENSE";
+  const account = ov.account ?? r?.accountId ?? r?.suggestedAccountId ?? handlers?.defaultAccountId ?? "";
+  const from = ov.from ?? r?.fromAccountId ?? "";
+  const to = ov.to ?? r?.toAccountId ?? "";
+  const category = ov.category ?? r?.categoryKey ?? "";
+  const date = ov.date ?? r?.date ?? today;
+  const isPrivate = !!handlers && handlers.privateAccountIds.includes(account);
+  const family = ov.family ?? false;
+  const catOptions = (cats ?? []).filter((c) => (kind === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE"));
+  const needCategory = kind === "EXPENSE" || kind === "INCOME" || kind === "REFUND";
+  const needSmallConfirm = !!r?.needsConfirm && !confirmed;
+
+  const reset = () => { setText(""); setOv({}); setConfirmed(false); setClientId(crypto.randomUUID()); };
+
+  function submit() {
+    if (!r || r.amount === null) return;
+    if (!handlers) { setMsg({ tone: "warn", text: "Bản mẫu: giao dịch chưa được lưu. Đăng nhập ở trang chính để lưu thật." }); return; }
+    if (needSmallConfirm) { setConfirmed(true); return; }
+    const payload: SaveTxInput = {
+      clientId, kind, amount: r.amount, date, accountId: account || null, fromAccountId: from || null, toAccountId: to || null,
+      categoryId: needCategory ? category || null : null, counterparty: r.counterparty, familyExpense: isPrivate && family,
+      note: null, keyword: r.categoryKey ? text.trim().toLowerCase().replace(/[\d.,]+\s*(k|tr|nghin|ngàn|nghìn|triệu|củ|cu)?\d*/g, "").trim().slice(0, 60) || null : null,
+    };
+    start(async () => {
+      try {
+        const res = await handlers.save(payload);
+        if (res.ok) { setMsg({ tone: "ok", text: `Đã lưu ${formatVnd(r.amount!)}.` }); reset(); handlers.onSaved?.(); }
+        else setMsg({ tone: "err", text: res.error });
+      } catch {
+        // Mất mạng: giữ trên máy, tự gửi lại khi có mạng
+        enqueue(localStorage, { ...payload, offline: true });
+        setMsg({ tone: "warn", text: "Chưa có mạng — đã lưu tạm trên máy, sẽ tự đồng bộ khi có mạng." });
+        reset(); window.dispatchEvent(new Event("fw-queue"));
+      }
+    });
+  }
+
+  const accSelect = (value: string, onChange: (v: string) => void, label: string) => (
+    <label className="block text-sm text-muted">{label}
+      <select className={sel} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Chọn ví…</option>
+        {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+      </select>
+    </label>
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/40" role="dialog" aria-modal="true" aria-label="Nhập nhanh" onClick={onClose}>
-      <div className="mx-auto w-full max-w-md rounded-t-3xl bg-bg p-4 pb-safe" onClick={(e) => e.stopPropagation()}>
+      <div className="mx-auto max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-bg p-4 pb-safe" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Nhập nhanh</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 place-items-center rounded-full active:bg-card"><X size={22} /></button>
         </div>
-        <input autoFocus autoComplete="off" autoCorrect="off" name="quick-add-demo" enterKeyHint="done" value={text} onChange={(e) => { setText(e.target.value); setSaved(null); }} placeholder="VD: đi chợ 250k"
+        <input autoFocus autoComplete="off" autoCorrect="off" name="quick-add-demo" enterKeyHint="done" value={text}
+          onChange={(e) => { setText(e.target.value); setMsg(null); setConfirmed(false); setOv({}); }} placeholder="VD: đi chợ 250k"
           className="min-h-12 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-brand" aria-label="Câu nhập nhanh" />
         {!r && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -41,16 +96,40 @@ export function QuickAddSheet({ onClose, today, accounts }: { onClose: () => voi
           </div>
         )}
         {r && (
-          <dl className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
-            {rows.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3 px-3 py-2 text-[15px]"><dt className="text-muted">{k}</dt><dd className="money text-right font-medium">{v}</dd></div>
-            ))}
-          </dl>
+          <div className="mt-3 space-y-2">
+            <div className="rounded-2xl border border-border bg-card px-3 py-2 text-[15px]">
+              <div className="flex justify-between"><span className="text-muted">Số tiền</span><span className="money font-semibold">{r.amount === null ? "Chưa nhập" : formatVnd(r.amount)}</span></div>
+            </div>
+            <label className="block text-sm text-muted">Loại
+              <select className={sel} value={kind} onChange={(e) => setOv((o) => ({ ...o, kind: e.target.value as QuickAddKind, category: undefined }))}>
+                {(Object.keys(KIND) as QuickAddKind[]).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}
+              </select>
+            </label>
+            {kind === "TRANSFER" ? (<>{accSelect(from, (v) => setOv((o) => ({ ...o, from: v })), "Từ ví")}{accSelect(to, (v) => setOv((o) => ({ ...o, to: v })), "Đến ví")}</>)
+              : accSelect(account, (v) => setOv((o) => ({ ...o, account: v })), kind === "INCOME" || kind === "REFUND" ? "Ví nhận" : "Ví")}
+            {needCategory && handlers && (
+              <label className="block text-sm text-muted">Danh mục
+                <select className={sel} value={category} onChange={(e) => setOv((o) => ({ ...o, category: e.target.value }))}>
+                  <option value="">Chọn danh mục…</option>
+                  {catOptions.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="block text-sm text-muted">Ngày
+              <input type="date" className={sel} value={date} max={today} onChange={(e) => setOv((o) => ({ ...o, date: e.target.value }))} />
+            </label>
+            {kind === "REIMBURSEMENT" && <p className="text-sm text-muted">Người nợ: <b className="text-fg">{r.counterparty ?? "chưa rõ — thêm “cho <tên> mượn”"}</b></p>}
+            {kind === "EXPENSE" && isPrivate && (
+              <label className="flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" className="size-5" checked={family} onChange={(e) => setOv((o) => ({ ...o, family: e.target.checked }))} />Chi này cho cả nhà (tính vào ngân sách chung)</label>
+            )}
+          </div>
         )}
         {r?.needsConfirm && r.amount !== null && <p className="mt-2 text-sm text-warning" role="status">Số nhỏ hơn 1.000 — em hiểu là {formatVnd(r.amount)}. Đúng không ạ?</p>}
         {r?.openForm && <p className="mt-2 text-sm text-muted">Chưa thấy số tiền. Nhập thêm, ví dụ “{text.trim()} 50k”.</p>}
-        {saved && <p className="mt-2 text-sm text-income" role="status">{saved}</p>}
-        <Button className="mt-3 w-full" disabled={!r || r.amount === null} onClick={() => setSaved("Bản mẫu: giao dịch chưa được lưu. Lưu thật có ở Phase 4b.")}>Lưu giao dịch</Button>
+        {msg && <p className={`mt-2 text-sm ${msg.tone === "ok" ? "text-income" : msg.tone === "err" ? "text-expense" : "text-warning"}`} role="status">{msg.text}</p>}
+        <Button className="mt-3 w-full" disabled={!r || r.amount === null || pending} onClick={submit}>
+          {pending ? "Đang lưu…" : needSmallConfirm ? `Đúng, lưu ${formatVnd(r!.amount!)}` : "Lưu giao dịch"}
+        </Button>
       </div>
     </div>
   );

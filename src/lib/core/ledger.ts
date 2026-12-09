@@ -40,6 +40,7 @@ export interface LedgerTx {
   /** Người phát sinh (mặc định chủ TK Riêng liên quan). */
   memberId?: string | null;
   deletedAt?: string | null;
+  note?: string | null;
 }
 
 export const isLiability = (a: LedgerAccount): boolean => ACCOUNT_TYPES[a.type].liability;
