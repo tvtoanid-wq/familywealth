@@ -203,3 +203,10 @@ Ca bổ sung của Phase 3 (chỉ thêm, không sửa ca cũ):
 | VIEW-01..06 | Dựng bức tranh: TK ẩn, chi cả nhà của người kia, số dư cuối tháng trước, bỏ số dư đầu kỳ, xóa mềm, 12 tháng | Đúng theo D-103/D-104 |
 | LOAD-* | 14 truy vấn của bộ nạp dữ liệu chạy được trên lược đồ thật | Không lỗi cột |
 
+## 14. Phase 5a — Excel, sao lưu, lọc (tests/unit/{excel,backup,tx-filter}.test.ts)
+| Mã | Tình huống | Kỳ vọng |
+|---|---|---|
+| XLS-01..05 | Tên file, 7 sheet, công thức sống & định dạng ₫, đọc lại file, chế độ Của tôi | Đúng PLAN 6.8 |
+| BKP-01..04 | Tệp rác/sai phiên bản, xem trước đếm đúng, tổng dòng lệch, danh mục không còn | Từ chối hoặc bỏ qua đúng |
+| FLT-01..04 | Lọc tháng/tất cả, tìm không dấu, lọc loại/ví, nhiều từ | Đúng danh sách |
+

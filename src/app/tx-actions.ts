@@ -103,3 +103,15 @@ export async function deleteTransactionAction(id: string): Promise<{ ok: boolean
   if (error || !data?.length) return { ok: false, error: "Không xóa được giao dịch này" };
   return { ok: true };
 }
+
+const EditSchema = z.object({ occurredOn: z.string().refine(isValidYmd, "Ngày không hợp lệ"), note: z.string().trim().max(200) });
+/** Sửa ngày và ghi chú (sửa số tiền/ví/danh mục: xóa rồi nhập lại, để sổ cái luôn khớp). */
+export async function updateTransactionAction(id: string, raw: { occurredOn: string; note: string }): Promise<{ ok: boolean; error?: string }> {
+  await requireMember();
+  const p = EditSchema.safeParse(raw);
+  if (!uuid.safeParse(id).success || !p.success) return { ok: false, error: p.success ? "Giao dịch không hợp lệ" : p.error.issues[0]?.message };
+  const sb = await createSupabaseServerClient();
+  const { data, error } = await sb.from("transactions").update({ occurred_on: p.data.occurredOn, note: p.data.note || null }).eq("id", id).select("id");
+  if (error || !data?.length) return { ok: false, error: "Không sửa được giao dịch này" };
+  return { ok: true };
+}

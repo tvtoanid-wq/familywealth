@@ -8,6 +8,9 @@ import { Avatar } from "@/components/ui/Avatar";
 import { InvitePanel, LeaveFamily } from "./SettingsClient";
 import { ProfileEditor } from "./ProfileEditor";
 import { PinSettings } from "./PinSettings";
+import { ExportPanel } from "./ExportPanel";
+import { BackupPanel } from "./BackupPanel";
+import { AppearanceSettings } from "./AppearanceSettings";
 
 export const metadata: Metadata = { title: "Cài đặt" };
 
@@ -79,6 +82,9 @@ export default async function SettingsPage() {
         <p className="px-1 text-xs text-muted">Dùng khi mất điện thoại. Mọi máy đang đăng nhập tài khoản này sẽ phải đăng nhập lại (có thể mất tới 1 giờ với máy đang mở app).</p>
       </section>
 
+      {m && <ExportPanel />}
+      {m && <BackupPanel />}
+      <AppearanceSettings />
       <PinSettings />
       {m && <LeaveFamily isAdmin={m.role === "ADMIN"} />}
       <p className="pb-6 text-center text-xs text-muted">Phiên bản {process.env.NEXT_PUBLIC_APP_VERSION ?? "0.2.0"}</p>
