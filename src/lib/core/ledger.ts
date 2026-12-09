@@ -39,6 +39,8 @@ export interface LedgerTx {
   eventId?: string | null;
   /** Người phát sinh (mặc định chủ TK Riêng liên quan). */
   memberId?: string | null;
+  /** Người chi (user id); mặc định người nhập. */
+  paidById?: string | null;
   deletedAt?: string | null;
   note?: string | null;
 }

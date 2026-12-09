@@ -8,6 +8,7 @@ import { DEFAULT_JAR_PERCENTS, type JarPercents } from "@/lib/core/jars";
 import type { QuickAddAccount } from "@/lib/core/quickadd/parser";
 import type { LoanMethod } from "@/lib/core/loans";
 import type { TxNames } from "@/components/app/TxItem";
+import { groupOfCategoryName } from "@/lib/core/category-groups";
 import { addMonths, parseYmd, toYmd, type Ymd } from "@/lib/core/ymd";
 
 export interface LoadedData {
@@ -20,6 +21,9 @@ export interface LoadedData {
   memory: Record<string, { accountId: string }>;
   defaultAccountId: string | null;
   today: Ymd;
+  members: { id: string; name: string }[];
+  groupOfCategory: Record<string, string>;
+  groupBudgets: Record<string, number>;
 }
 
 type Row = Record<string, unknown>;
@@ -39,7 +43,7 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
   const since = addMonths(toYmd(y, 1, 1), -1); // đủ cho năm nay + so sánh tháng trước
   const f = p.familyId;
 
-  const [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem] = await Promise.all([
+  const [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem, mbr, gb] = await Promise.all([
     sb.from("families").select("budget_start_day").eq("id", f).maybeSingle(),
     sb.from("v_account_balances").select("account_id,name,account_type,visibility,owner_user_id,balance,quantity").eq("family_id", f),
     sb.from("accounts").select("id,location,loan_principal,interest_rate,term_months,opened_on,repay_method,archived").eq("family_id", f).is("deleted_at", null),
@@ -53,9 +57,11 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
     sb.from("loan_schedules").select("loan_account_id,status").eq("family_id", f).eq("status", "PAID"),
     sb.from("jars_config").select("*").eq("family_id", f).maybeSingle(),
     sb.from("quick_add_memory").select("keyword,category_id,account_id,user_id").eq("family_id", f),
+    sb.from("family_members").select("user_id,display_name").eq("family_id", f).is("left_at", null).order("joined_at"),
+    sb.from("group_budgets").select("group_key,amount").eq("family_id", f),
   ]);
 
-  const failed = [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem].find((r) => r.error);
+  const failed = [fam, bal, accs, txr, cats, goals, earm, events, rules, vals, loansS, jars, mem, mbr, gb].find((r) => r.error);
   if (failed?.error) throw new Error(`Không nạp được dữ liệu: ${failed.error.message}`);
 
   const extra = new Map<string, Row>((accs.data ?? []).map((r) => [str(r.id), r as Row]));
@@ -111,7 +117,7 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
       splits: lines.length > 1 ? lines : undefined,
       isInvestment: !!t.is_investment, isFamilyExpense: !!t.is_family_expense, refundOfTxId: (t.refund_of_tx_id as string | null) ?? null,
       quantityDelta: t.quantity_delta == null ? null : num(t.quantity_delta), eventId: (t.event_id as string | null) ?? null,
-      memberId: (t.created_by as string | null) ?? null, note: (t.note as string | null) ?? null,
+      memberId: (t.created_by as string | null) ?? null, paidById: (t.paid_by_user_id as string | null) ?? (t.created_by as string | null) ?? null, note: (t.note as string | null) ?? null,
     };
   });
 
@@ -155,8 +161,14 @@ export async function loadFamilyData(p: { familyId: string; userId: string; defa
   const memory: Record<string, { accountId: string }> = {};
   for (const m of mem.data ?? []) if (m.account_id && (m.user_id == null || m.user_id === p.userId)) memory[str(m.category_id)] = { accountId: str(m.account_id) };
 
+  const groupOfCategory: Record<string, string> = {};
+  for (const c of cats.data ?? []) groupOfCategory[str(c.id)] = groupOfCategoryName(str(c.name));
+  const groupBudgets: Record<string, number> = {};
+  for (const g of gb.data ?? []) groupBudgets[str(g.group_key)] = num(g.amount);
+
   return {
-    viewFor: (mode) => buildView({ ...input, mode }), input, names: { accounts: accName, categories: catName },
+    members: (mbr.data ?? []).map((m) => ({ id: str(m.user_id), name: str(m.display_name) })), groupOfCategory, groupBudgets,
+    viewFor: (mode) => buildView({ ...input, mode }), input, names: { accounts: accName, categories: catName, members: Object.fromEntries((mbr.data ?? []).map((m) => [str(m.user_id), str(m.display_name)])) },
     quickAccounts: accounts.filter((a) => !a.hidden).map((a) => ({ id: a.id, name: a.name, type: a.type })),
     categories, memory, defaultAccountId: p.defaultAccountId, today,
   };

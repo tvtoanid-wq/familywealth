@@ -10,6 +10,7 @@ import { ProfileEditor } from "./ProfileEditor";
 import { PinSettings } from "./PinSettings";
 import { ExportPanel } from "./ExportPanel";
 import { BackupPanel } from "./BackupPanel";
+import { GroupBudgetsPanel } from "./GroupBudgetsPanel";
 import { AppearanceSettings } from "./AppearanceSettings";
 
 export const metadata: Metadata = { title: "Cài đặt" };
@@ -82,6 +83,7 @@ export default async function SettingsPage() {
         <p className="px-1 text-xs text-muted">Dùng khi mất điện thoại. Mọi máy đang đăng nhập tài khoản này sẽ phải đăng nhập lại (có thể mất tới 1 giờ với máy đang mở app).</p>
       </section>
 
+      {m?.role === "ADMIN" && <GroupBudgetsPanel initial={Object.fromEntries(((await supabase.from("group_budgets").select("group_key, amount").eq("family_id", m.familyId)).data ?? []).map((r) => [r.group_key as string, Number(r.amount)]))} />}
       {m && <ExportPanel />}
       {m && <BackupPanel />}
       <AppearanceSettings />

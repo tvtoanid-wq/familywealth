@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bell, ChartPie, House, Plus, ReceiptText, Wallet } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { PrivacyProvider, PrivacyToggle } from "./Privacy";
+import { lunarLabel } from "@/lib/core/lunar";
 import { PinGate } from "./PinGate";
 import { SyncAgent } from "./SyncAgent";
 import { QuickAddSheet, type QuickAddHandlers } from "./QuickAddSheet";
@@ -17,6 +18,9 @@ const TABS = [
   { path: "/tai-san", label: "Tài sản", icon: Wallet },
   { path: "/ngan-sach", label: "Ngân sách", icon: ChartPie },
 ] as const;
+
+const WD = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+const weekday = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number); return WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; };
 
 function ModeSwitch() {
   const router = useRouter(), path = usePathname(), sp = useSearchParams();
@@ -61,6 +65,7 @@ export function Shell(p: { children: ReactNode; name: string; avatar: string | n
             <Link href="/settings" aria-label="Cài đặt" className="grid size-11 place-items-center"><Avatar name={p.name} src={p.avatar} size={32} /></Link>
           </div>
         </header>
+        <p className="px-4 pt-2 text-center text-xs text-muted">{weekday(p.today)}, {p.today.split("-").reverse().join("/")} · Âm lịch {lunarLabel(p.today)}</p>
         {p.familyId && p.quickAdd && <SyncAgent familyId={p.familyId} save={p.quickAdd.save} />}
         {p.demo && <div className="bg-warning/15 px-4 py-1.5 text-center text-xs text-fg" role="note">Đang xem bản mẫu với dữ liệu giả — chưa phải số liệu thật của gia đình.</div>}
         <main className="flex flex-1 flex-col gap-4 px-4 pb-28 pt-4">{p.children}</main>

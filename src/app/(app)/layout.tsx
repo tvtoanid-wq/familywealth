@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const priv = data.input.accounts.filter((a) => a.scope === "PRIVATE" && a.ownerId === s.userId && !a.hidden).map((a) => a.id);
   return (
     <Shell name={m.displayName} avatar={m.avatarUrl || s.avatarUrl || null} today={data.today} accounts={data.quickAccounts} base="" demo={false} familyId={m.familyId}
-      quickAdd={{ categories: data.categories, memory: data.memory, defaultAccountId: data.defaultAccountId, privateAccountIds: priv, save: saveTransactionAction }}>
+      quickAdd={{ categories: data.categories, memory: data.memory, defaultAccountId: data.defaultAccountId, privateAccountIds: priv, members: data.members, userId: s.userId, save: saveTransactionAction }}>
       {children}
     </Shell>
   );

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { parseQuickAdd, type QuickAddAccount, type QuickAddKind } from "@/lib/core/quickadd/parser";
 import type { CategoryDef } from "@/lib/core/quickadd/keywords";
 import { formatVnd } from "@/lib/core/money";
+import { lunarLabel } from "@/lib/core/lunar";
 import { enqueue } from "@/lib/offline-queue";
 import type { SaveTxInput, TxResult } from "@/app/tx-actions";
 import { Button } from "@/components/ui";
@@ -14,6 +15,8 @@ export interface QuickAddHandlers {
   memory: Record<string, { accountId: string }>;
   defaultAccountId: string | null;
   privateAccountIds: string[];
+  members: { id: string; name: string }[];
+  userId: string;
   save: (i: SaveTxInput) => Promise<TxResult>;
   onSaved?: () => void;
 }
@@ -25,7 +28,7 @@ const sel = "min-h-11 w-full rounded-xl border border-border bg-card px-2 text-[
 export function QuickAddSheet({ onClose, today, accounts, handlers }: { onClose: () => void; today: string; accounts: QuickAddAccount[]; handlers?: QuickAddHandlers }) {
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<{ tone: "ok" | "warn" | "err"; text: string } | null>(null);
-  const [ov, setOv] = useState<{ kind?: QuickAddKind; account?: string; from?: string; to?: string; category?: string; date?: string; family?: boolean }>({});
+  const [ov, setOv] = useState<{ kind?: QuickAddKind; account?: string; from?: string; to?: string; category?: string; date?: string; family?: boolean; payer?: string }>({});
   const [confirmed, setConfirmed] = useState(false);
   const [clientId, setClientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
@@ -40,6 +43,8 @@ export function QuickAddSheet({ onClose, today, accounts, handlers }: { onClose:
   const date = ov.date ?? r?.date ?? today;
   const isPrivate = !!handlers && handlers.privateAccountIds.includes(account);
   const family = ov.family ?? false;
+  // Chi từ TK Riêng của mình → người chi là mình, khóa lại
+  const payer = isPrivate && kind === "EXPENSE" ? handlers!.userId : ov.payer ?? handlers?.userId ?? "";
   const catOptions = (cats ?? []).filter((c) => (kind === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE"));
   const needCategory = kind === "EXPENSE" || kind === "INCOME" || kind === "REFUND";
   const needSmallConfirm = !!r?.needsConfirm && !confirmed;
@@ -53,6 +58,7 @@ export function QuickAddSheet({ onClose, today, accounts, handlers }: { onClose:
     const payload: SaveTxInput = {
       clientId, kind, amount: r.amount, date, accountId: account || null, fromAccountId: from || null, toAccountId: to || null,
       categoryId: needCategory ? category || null : null, counterparty: r.counterparty, familyExpense: isPrivate && family,
+      paidBy: kind === "EXPENSE" || kind === "REIMBURSEMENT" ? payer || null : null,
       note: null, keyword: r.categoryKey ? text.trim().toLowerCase().replace(/[\d.,]+\s*(k|tr|nghin|ngàn|nghìn|triệu|củ|cu)?\d*/g, "").trim().slice(0, 60) || null : null,
     };
     start(async () => {
@@ -115,8 +121,21 @@ export function QuickAddSheet({ onClose, today, accounts, handlers }: { onClose:
                 </select>
               </label>
             )}
+            {handlers && handlers.members.length > 1 && (kind === "EXPENSE" || kind === "REIMBURSEMENT") && (
+              <div role="group" aria-label="Người chi">
+                <span className="block text-sm text-muted">Người chi{isPrivate ? " (ví riêng)" : ""}</span>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {handlers.members.map((m) => (
+                    <button key={m.id} type="button" aria-pressed={payer === m.id} disabled={isPrivate && m.id !== payer}
+                      onClick={() => setOv((o) => ({ ...o, payer: m.id }))}
+                      className={`min-h-11 rounded-full border px-4 text-[15px] disabled:opacity-40 ${payer === m.id ? "border-brand bg-brand/10 font-medium text-brand" : "border-border bg-card text-muted"}`}>{m.name}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <label className="block text-sm text-muted">Ngày
               <input type="date" className={sel} value={date} max={today} onChange={(e) => setOv((o) => ({ ...o, date: e.target.value }))} />
+              {date && <span className="mt-1 block text-xs">Âm lịch: {lunarLabel(date)}</span>}
             </label>
             {kind === "REIMBURSEMENT" && <p className="text-sm text-muted">Người nợ: <b className="text-fg">{r.counterparty ?? "chưa rõ — thêm “cho <tên> mượn”"}</b></p>}
             {kind === "EXPENSE" && isPrivate && (

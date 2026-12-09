@@ -5,7 +5,7 @@ import { Money } from "./Privacy";
 import type { LedgerTx } from "@/lib/core/ledger";
 
 /** Bảng tên (dữ liệu thuần để truyền từ server sang client). */
-export interface TxNames { accounts: Record<string, string>; categories: Record<string, string> }
+export interface TxNames { accounts: Record<string, string>; categories: Record<string, string>; members?: Record<string, string> }
 const acc = (n: TxNames, id?: string | null) => (id ? n.accounts[id] ?? "" : "");
 const cat = (n: TxNames, k?: string | null) => (k ? n.categories[k] ?? "Chưa phân loại" : "Chưa phân loại");
 
@@ -33,7 +33,7 @@ export function TxRow({ t, names, onDelete, onEdit, canDelete = false, today }: 
         <span className={`grid size-10 shrink-0 place-items-center rounded-full bg-bg ${tone}`}><Icon size={20} aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{title}{t.eventId ? " · Sự kiện" : ""}</span>
-          <span className="block truncate text-[13px] text-muted">{sub}{t.note ? ` · ${t.note}` : ""}</span>
+          <span className="block truncate text-[13px] text-muted">{sub}{outflow && t.paidById && names.members?.[t.paidById] ? ` · ${names.members[t.paidById]} chi` : ""}{t.note ? ` · ${t.note}` : ""}</span>
         </span>
         <Money amount={inflow ? t.amount : outflow ? -t.amount : t.amount} signed={inflow || outflow} className={`shrink-0 font-semibold ${tone}`} />
       </button>

@@ -4,11 +4,13 @@ import { HBars, IncomeExpenseBars, NetWorthLine } from "@/components/app/Charts"
 import { JarCard, Progress, SubTabs, fmtDay } from "@/components/app/parts";
 import { formatPercent } from "@/lib/core/money";
 import type { View } from "@/lib/core/view";
+import type { GroupReport } from "@/lib/core/group-report";
+import { GroupReportView } from "./GroupReportView";
 
-const TABS = [{ key: "lo", label: "6 Lọ" }, { key: "su-kien", label: "Sự kiện" }, { key: "bao-cao", label: "Báo cáo" }];
+const TABS = [{ key: "lo", label: "6 Lọ" }, { key: "su-kien", label: "Sự kiện" }, { key: "nhom", label: "Theo nhóm" }, { key: "bao-cao", label: "Báo cáo" }];
 const pts = (n: number) => String(n).replace(".", ",");
 
-export function BudgetView({ v, mine, base, tab: rawTab, byCategory }: { v: View; mine: boolean; base: string; tab?: string; byCategory: { name: string; value: number }[] }) {
+export function BudgetView({ v, mine, base, tab: rawTab, byCategory, groups }: { v: View; mine: boolean; base: string; tab?: string; byCategory: { name: string; value: number }[]; groups?: { report: GroupReport; members: { id: string; name: string }[]; isAdmin: boolean } }) {
   const tab = TABS.some((t) => t.key === rawTab) ? rawTab! : "lo";
   const b = v.budget, h = v.health;
   return (
@@ -27,6 +29,10 @@ export function BudgetView({ v, mine, base, tab: rawTab, byCategory }: { v: View
           <p className="text-center text-xs text-muted">Chi gắn với Sự kiện không tính vào Lọ.</p>
         </>
       )}
+
+      {tab === "nhom" && (groups
+        ? <GroupReportView r={groups.report} members={groups.members} isAdmin={groups.isAdmin} />
+        : <Card className="text-center text-sm text-muted">Báo cáo theo nhóm có khi dùng dữ liệu thật của gia đình.</Card>)}
 
       {tab === "su-kien" && (
         <>

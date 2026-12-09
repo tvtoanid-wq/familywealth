@@ -21,12 +21,14 @@ const SaveSchema = z.object({
   note: z.string().trim().max(200).nullable(),
   keyword: z.string().trim().max(60).nullable(),
   offline: z.boolean().optional(),
+  paidBy: uuid.nullable().optional(),
 });
 export type SaveTxInput = z.infer<typeof SaveSchema>;
 export type TxResult = { ok: true } | { ok: false; error: string };
 
 const MSG: Record<string, string> = {
   NOT_AUTHENTICATED: "Phiên đăng nhập đã hết, vui lòng đăng nhập lại",
+  PAYER_NOT_MEMBER: "Người chi không thuộc gia đình",
 };
 
 /** Lưu 1 giao dịch (+ dòng danh mục) nguyên tử qua RPC create_transaction. Gửi lại cùng clientId không tạo trùng. */
@@ -80,7 +82,7 @@ export async function saveTransactionAction(raw: SaveTxInput): Promise<TxResult>
     p_family_id: familyId,
     p_tx: {
       client_id: i.clientId, tx_type: i.kind, occurred_on: i.date, amount: i.amount,
-      from_account_id: from, to_account_id: to, is_family_expense: i.kind === "EXPENSE" && i.familyExpense,
+      from_account_id: from, to_account_id: to, is_family_expense: i.kind === "EXPENSE" && i.familyExpense, paid_by_user_id: i.paidBy ?? null,
       note: i.note, source: i.offline ? "OFFLINE" : "QUICK_ADD",
     },
     p_lines: lines,

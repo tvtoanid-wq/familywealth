@@ -210,3 +210,11 @@ Ca bổ sung của Phase 3 (chỉ thêm, không sửa ca cũ):
 | BKP-01..04 | Tệp rác/sai phiên bản, xem trước đếm đúng, tổng dòng lệch, danh mục không còn | Từ chối hoặc bỏ qua đúng |
 | FLT-01..04 | Lọc tháng/tất cả, tìm không dấu, lọc loại/ví, nhiều từ | Đúng danh sách |
 
+## 15. Phase 5a+ — từ app cũ (tests/unit/{lunar,group-report}.test.ts, tests/db/payer-budgets.test.ts)
+| Mã | Tình huống | Kỳ vọng |
+|---|---|---|
+| LUN-01..04 | 09/12/2026, mùng 1 Tết 2024–2027, cuối năm âm, tháng nhuận, Trung thu | Đúng lịch |
+| PAY-01..04 | Người chi mặc định, nhập hộ, TK riêng ép chủ TK, người ngoài | Đúng D-125 |
+| GB-01..03 | Quyền ngân sách nhóm: ADMIN ghi, thành viên chỉ xem, gia đình khác không thấy | RLS đúng |
+| GRP-01, RPT-01..05 | Ánh xạ nhóm, tách theo người chi, vượt ngân sách, TK riêng, tách hóa đơn, thiếu người chi | Đúng |
+
