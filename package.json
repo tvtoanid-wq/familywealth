@@ -51,5 +51,10 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "uuid": "^14.0.3",
+    "unzipper": "^0.12.5",
+    "glob": "^15.0.3"
   }
 }

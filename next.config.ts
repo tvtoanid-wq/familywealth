@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   // [Quyết định D-16] Tắt Cache Components: app dữ liệu theo từng người dùng (cookie),
   // và route service worker của Serwist cần route segment config.
   cacheComponents: false,
+  // exceljs kéo theo thư viện giải nén có phụ thuộc tùy chọn (aws-sdk) → không đóng gói, để Node nạp trực tiếp
+  serverExternalPackages: ["exceljs"],
   turbopack: {
     rules: {
       "*.css": {
