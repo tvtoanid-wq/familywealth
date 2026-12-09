@@ -154,3 +154,39 @@ E2E-01 Đăng nhập giả lập · E2E-02 Quick Add · E2E-03 Đóng góp quỹ
 | AUTH-04 | Đăng nhập Google trên **Samsung đã cài app** | Như trên | **Tay — Anh Toàn** |
 | AUTH-05 | Đăng xuất mọi thiết bị trên máy A | Máy B phải đăng nhập lại (≤ 1 giờ) | **Tay** |
 | ONB-UI-01 | Vợ nhập mã mời trên iPhone | Vào gia đình, thấy wizard rút gọn, thấy ví Chung | **Tay** |
+
+## 12. Phase 3 — Logic lõi (unit test, chạy thật ngày 09/12/2026)
+Các ca TX-01→20, QA-01→20, GOLD-01/02, L2-01→04, RND-01→03, JAR-01→06, PER-01/02, EAR-01/02, GOAL-01→03, LOAN-01/02, HS-01→06 ở các mục trên **đều đã có test tự động** (tất cả pass):
+
+| Nhóm ca | File test |
+|---|---|
+| QA-01→20 | `src/lib/core/quickadd/parser.test.ts` |
+| TX-01→20, GOLD-01/02, L2-01→04, EAR-01/02 | `src/lib/core/ledger.test.ts` |
+| RND-01→03, JAR-01→06, PER-01/02 | `src/lib/core/periods-jars.test.ts` |
+| GOAL-01→03, LOAN-01/02, HS-01→06 | `src/lib/core/goals-loans-health.test.ts` |
+
+Ca bổ sung của Phase 3 (chỉ thêm, không sửa ca cũ):
+| ID | Tình huống | Kết quả mong đợi |
+|---|---|---|
+| QA-21 | "mua 3 ti vi 5tr" | 5.000.000 (chữ "ti" không dấu không bị hiểu là "tỉ") |
+| QA-22 | "tiền nhà 1.5" (số lẻ không đơn vị) | Không đoán số tiền, mở form |
+| QA-23 | Ngày sai: "31/2", "ngày 40" | Bỏ qua, dùng hôm nay |
+| QA-24 | "ĐI CHỢ 250K", "lương tháng 13 10tr" | Nhận đúng (hoa/thường), Thưởng thay vì Lương |
+| QA-25 | "trả thẻ 5tr từ vcb" | TRANSFER VCB → Thẻ |
+| TX-21 | REFUND một phần của khoản chi tách hóa đơn | Chỉ trừ đúng danh mục được hoàn |
+| TX-22 | ADJUSTMENT âm (đối soát giảm) | Số dư giảm, vào báo cáo đối soát, không vào Chi |
+| TX-23 | Bán vàng lỗ (bán 7,5tr, vốn 8tr) | EXPENSE 500k `is_investment`, Chi tháng không đổi |
+| TX-24 | Tái tục / đáo hạn với lãi = 0 | Không sinh dòng lãi |
+| L2-05 | REFUND một khoản "chi cả nhà" từ thẻ riêng | Giảm Chi GĐ, giảm Thu GĐ và đóng góp của người trả cùng số tiền |
+| L2-06 | Chi riêng không gắn "Cả nhà" | Không vào báo cáo Gia đình; vào "Của tôi" |
+| RND-04 | Chia 999.999.999.999.999 ₫ cho 3 phần | Không tràn số, tổng khớp |
+| JAR-07 | Bật "chuyển phần dư sang tháng sau" cho Lọ Thiết yếu dư 1tr | Ngân sách Lọ này +1tr; Lọ khác không đổi |
+| JAR-08 | 50/30/20 | Quy về 6 Lọ, tổng 100% |
+| JAR-09 | "Hôm nay có thể chi" khi còn lại < hóa đơn chưa trả | 0 đ/ngày, hiển thị số đã vượt |
+| GOAL-04 | Còn 6 ngày tới hạn (chưa đủ 1 tháng) | Tính là 1 tháng |
+| LOAN-03 | Lãi 0%, gốc không chia hết cho số kỳ | Kỳ cuối bù, Σ gốc đúng |
+| LOAN-04 | Lịch tự nhập (OTHER) | Từ chối nếu Σ gốc ≠ số vay hoặc kỳ không tăng dần |
+| CLOSE-01 | Sửa giao dịch trong tháng đã chốt | Bị chặn (`MONTH_CLOSED`) |
+| CLOSE-02 | Chốt tháng chưa kết thúc / đã chốt / tháng trước chưa chốt | Từ chối với lý do tương ứng |
+| CLOSE-03 | Ảnh chụp tài sản cuối tháng | Chỉ tính giao dịch đến hết tháng đó |
+| REC-01 | Đối soát số dư thực tế khớp / lệch | Khớp: không tạo giao dịch; lệch: ADJUSTMENT đúng chiều |
