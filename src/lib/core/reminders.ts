@@ -5,7 +5,7 @@ import { checkClose, monthKeyOf } from "./closing";
 import { addDays, diffDays, type Ymd } from "./ymd";
 import { formatVnd } from "./money";
 
-export type ReminderKind = "BILL" | "DEBT" | "SAVINGS" | "CARD" | "JAR" | "CLOSING" | "RECONCILE" | "DIGEST" | "LUNAR";
+export type ReminderKind = "BILL" | "DEBT" | "SAVINGS" | "CARD" | "JAR" | "CLOSING" | "RECONCILE" | "DIGEST" | "LUNAR" | "BACKUP";
 export interface Reminder { key: string; kind: ReminderKind; severity: "info" | "warn" | "alert"; title: string; body: string; link: string; dueOn?: Ymd }
 
 export interface ReminderInput {
@@ -18,6 +18,8 @@ export interface ReminderInput {
   weekExpense: number;
   /** Bản tin tuần bật/tắt. */
   digest: boolean;
+  /** Người xem là quản lý: nhắc sao lưu JSON đầu tháng. */
+  isAdmin?: boolean;
 }
 
 const dayLabel = (n: number): string => (n <= 0 ? "hôm nay" : n === 1 ? "ngày mai" : `${n} ngày nữa`);
@@ -64,6 +66,11 @@ export function computeReminders(i: ReminderInput): Reminder[] {
   // Chủ nhật: bản tin tuần
   if (i.digest && new Date(`${today}T00:00:00Z`).getUTCDay() === 0) {
     out.push({ key: `digest:${today}`, kind: "DIGEST", severity: "info", title: "Bản tin tuần", body: `Tuần này gia đình chi ${formatVnd(i.weekExpense)}. Hôm nay có thể chi ${formatVnd(v.budget.canSpend.perDay)}/ngày.`, link: "/" });
+  }
+
+  // Quản lý: nhắc xuất sao lưu JSON trong 7 ngày đầu mỗi tháng
+  if (i.isAdmin && Number(today.slice(8, 10)) <= 7) {
+    out.push({ key: `backup:${today.slice(0, 7)}`, kind: "BACKUP", severity: "info", title: "Nhớ sao lưu dữ liệu tháng này", body: "Vào Cài đặt → Sao lưu & khôi phục → tải bản sao lưu JSON, lưu vào Google Drive/OneDrive.", link: "/settings" });
   }
 
   // Âm lịch: ngày mai là mùng 1 / rằm; Tết trong vòng 21 ngày

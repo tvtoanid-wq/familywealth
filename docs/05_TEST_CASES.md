@@ -226,3 +226,15 @@ Ca bổ sung của Phase 3 (chỉ thêm, không sửa ca cũ):
 | CLOSE-NEXT-01 | Tháng cần chốt kế tiếp | Đúng thứ tự, bỏ qua tháng đang chạy |
 | CLOSE-DB-01..08 | Không chốt tháng chưa hết; chỉ ADMIN chốt/mở Chung; snapshot FINAL; khóa ví Chung khi đã chốt; mở lại → NEEDS_RETAKE; phần Riêng tự chốt, người khác không đọc | Đúng |
 
+
+## 17. Phase 6 — bảo mật & hoàn thiện
+| Mã | Nội dung | Tự động |
+|---|---|---|
+| SEC-01 | Mọi bảng public bật RLS | tests/db/security-audit |
+| SEC-02 | Hàm SECURITY DEFINER đều `search_path=""` | tests/db/security-audit |
+| SEC-03 | anon không có quyền trên bảng/view public | tests/db/security-audit |
+| SEC-04 | RPC ghi không mở cho anon/public | tests/db/security-audit |
+| SEC-05 | Không cột lưu mật khẩu/PIN/số thẻ | tests/db/security-audit |
+| REM-BK | Nhắc sao lưu chỉ cho Quản lý, 7 ngày đầu tháng | tests/unit/reminders |
+| E2E-01..07 | /preview 3 trang 200, header chống nhúng khung/nosniff, không tràn ngang, tìm→trống, mở khung nhập nhanh, manifest standalone, không lỗi console (2 thiết bị giả lập) | scripts/e2e-smoke.mjs |
+| MAN-P6-1 | Phân trang: ≥ 51 giao dịch → hiện 50 + nút "Xem thêm (n)" | Thủ công |

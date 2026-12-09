@@ -4,7 +4,7 @@ import { Card } from "@/components/ui";
 import { Money } from "@/components/app/Privacy";
 import { JarCard, SectionTitle, fmtDay, type Names } from "@/components/app/parts";
 import { TxRow } from "@/components/app/TxItem";
-import { YearCharts } from "@/components/app/YearCharts";
+import { YearCharts } from "@/components/app/YearChartsLazy";
 import { formatPercent } from "@/lib/core/money";
 import { diffDays } from "@/lib/core/ymd";
 import type { View } from "@/lib/core/view";

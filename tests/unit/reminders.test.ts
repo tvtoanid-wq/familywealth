@@ -43,4 +43,9 @@ describe("nhắc hạn (REM-*)", () => {
     expect(order).toEqual([...order].sort((a, b) => ["alert", "warn", "info"].indexOf(a) - ["alert", "warn", "info"].indexOf(b)));
     expect(new Set(r.map((x) => x.key)).size).toBe(r.length);
   });
+  it("REM-BK: quản lý được nhắc sao lưu trong 7 ngày đầu tháng; thành viên và giữa tháng thì không", () => {
+    expect(kinds(computeReminders(base({ today: "2026-12-03", isAdmin: true })))).toContain("BACKUP");
+    expect(kinds(computeReminders(base({ today: "2026-12-03", isAdmin: false })))).not.toContain("BACKUP");
+    expect(kinds(computeReminders(base({ today: "2026-12-15", isAdmin: true })))).not.toContain("BACKUP");
+  });
 });

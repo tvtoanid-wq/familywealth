@@ -156,6 +156,22 @@ Cột **Remote** phải có đủ các dòng như cột **Local** (Phase 2 thêm
 ☐ **iPhone (vợ):** mở icon → **Tiếp tục với Google** → quay về app → **Tôi có mã mời** → nhập mã Anh gửi (Cài đặt → Mời người nhà).
 ☐ Nếu iPhone đăng nhập xong mà vẫn ở màn đăng nhập: xóa icon khỏi màn hình chính → mở **Safari** → vào địa chỉ app → đăng nhập trong Safari → **Chia sẻ → Thêm vào MH chính** lại (iOS 16.7+ mang theo phiên đăng nhập khi cài).
 
+# PHẦN 3 — Chạy thật hằng ngày (Phase 6)
+
+## Bước 12. Cài app lên màn hình chính
+**Samsung (Chrome):** mở địa chỉ app trong Chrome → bấm dấu **⋮** (góc phải trên) → **Thêm vào màn hình chính** (hoặc **Cài đặt ứng dụng**) → **Cài đặt**. Mở bằng icon "Ví Nhà Mình".
+**iPhone (Safari — bắt buộc dùng Safari, không dùng Chrome):** mở địa chỉ app → bấm nút **Chia sẻ** (hình vuông có mũi tên lên, ở giữa thanh dưới) → kéo xuống chọn **Thêm vào MH chính** → **Thêm**. Cần iOS ≥ 16.4 (iPhone của vợ: iOS 18.7 — đạt).
+Sau khi cài: đăng nhập lại 1 lần trong icon mới (xem Bước 11), rồi đặt PIN ở **Cài đặt → Khóa PIN**.
+
+## Bước 13. Thêm người dùng mới
+Mỗi Gmail mới muốn đăng nhập phải được thêm vào **Test users** (Google Cloud → Auth → Audience → Test users → + Add users), tối đa 100 người. Sau đó Quản lý tạo mã mời ở **Cài đặt → Mời người nhà**.
+
+## Bước 14. Việc định kỳ
+☐ **Đầu mỗi tháng:** app nhắc Quản lý → **Cài đặt → Sao lưu & khôi phục** → tải bản sao lưu JSON → chép vào Google Drive/OneDrive.
+☐ **Cuối mỗi tháng:** **Chốt sổ** (menu 🔔 hoặc `/chot-so`).
+☐ **Mỗi vài tuần:** mở app ít nhất 1 lần/tuần để Supabase Free không tự tạm dừng.
+☐ **Khi Claude báo có bản mới:** làm Bước 10 (nếu có migration) rồi Vercel tự deploy (nếu đã nối Bước 9).
+
 ## Phụ lục A — Chạy kiểm tra trên máy Windows (PowerShell)
 ```powershell
 cd D:\Projects\familywealth
@@ -172,4 +188,6 @@ Test RLS/database (`npm run test:db`) cần một Postgres tạm (không dùng S
 |---|---|---|
 | Supabase Free | Tạm dừng sau 7 ngày ít hoạt động (khôi phục được trong 1 năm); dung lượng DB 0,5 GB; không có sao lưu theo thời điểm | Dùng hằng ngày; dừng thì bấm Resume; **xuất Backup JSON hằng tháng** (tính năng ở Phase 5) |
 | Vercel Hobby | Chỉ cho dùng cá nhân, phi thương mại | Phù hợp app gia đình |
-| Google OAuth | App chỉ xin email/tên/ảnh → không cần Google duyệt | Nếu Google yêu cầu xác minh, báo Claude |
+| Google OAuth | App ở chế độ **Testing** (không publish được vì cần tên miền riêng + chính sách riêng tư): chỉ ≤ 100 test users; `[Cần kiểm tra]` Google có thể buộc đăng nhập lại định kỳ (token Testing hết hạn sau 7 ngày với một số loại quyền) | Thêm Gmail vào Test users; nếu bị hỏi đăng nhập lại thì đăng nhập lại |
+| Supabase Free (thêm) | Ít hoạt động ≥ 7 ngày → tạm dừng; `[Cần kiểm tra]` số liệu hiện hành tại trang giá của Supabase | Mở app thường xuyên; sao lưu JSON hằng tháng |
+| Vercel Hobby (thêm) | `[Cần kiểm tra]` hạn mức băng thông/build hằng tháng | Gia đình 2 người rất xa hạn mức; xem tab Usage |
