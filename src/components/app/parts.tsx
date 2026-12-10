@@ -25,10 +25,11 @@ const JAR_TONE: Record<JarColor, { bar: string; label: string }> = {
 };
 
 export function JarCard({ j, compact = false }: { j: JarStatus; compact?: boolean }) {
-  const tone = JAR_TONE[j.color];
+  const noBudget = j.budget === 0;
+  const tone = noBudget ? { bar: "bg-border", label: "Chưa có ngân sách" } : JAR_TONE[j.color];
   const pct = j.percentUsed === null ? 0 : Math.min(j.percentUsed, 100);
-  const fast = j.color === "GREEN" && j.burnLevel !== null && j.burnLevel !== "NORMAL";
-  const burn = j.burnLevel === "RED" ? "Tốc độ chi tiêu: rất nhanh" : j.burnLevel === "YELLOW" ? "Tốc độ chi tiêu: hơi nhanh" : null;
+  const fast = !noBudget && j.color === "GREEN" && j.burnLevel !== null && j.burnLevel !== "NORMAL";
+  const burn = noBudget ? null : j.burnLevel === "RED" ? "Tốc độ chi tiêu: rất nhanh" : j.burnLevel === "YELLOW" ? "Tốc độ chi tiêu: hơi nhanh" : null;
   return (
     <Card className={compact ? "p-3" : ""}>
       <div className="flex items-baseline justify-between gap-2">

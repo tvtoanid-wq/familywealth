@@ -74,3 +74,6 @@ input, select, textarea { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Chạm vào biểu đồ không hiện khung đen của trình duyệt */
+.recharts-wrapper, .recharts-wrapper *:focus, .recharts-surface:focus { outline: none; }
